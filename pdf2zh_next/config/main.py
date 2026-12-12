@@ -20,6 +20,8 @@ from pydantic import BaseModel
 
 from pdf2zh_next.config.cli_env_model import CLIEnvSettingsModel
 from pdf2zh_next.config.model import SettingsModel
+from pdf2zh_next.config.translate_engine_model import ANTHROPIC_MESSAGES_PROTOCOL
+from pdf2zh_next.config.translate_engine_model import OPENAI_RESPONSES_PROTOCOL
 from pdf2zh_next.config.translate_engine_model import TRANSLATION_ENGINE_METADATA
 from pdf2zh_next.const import DEFAULT_CONFIG_DIR
 from pdf2zh_next.const import DEFAULT_CONFIG_FILE
@@ -36,6 +38,8 @@ _term_translation_engine_flag_names = [
 ]
 
 log = logging.getLogger(__name__)
+
+_NATIVE_CONFIG_ERROR = "The supplied --config-file must be readable and valid for the selected native API protocol"
 
 _no_duplicate_field_name = set()
 _no_duplicate_field_name.add("translate_engine_type")
@@ -116,6 +120,12 @@ def build_args_parser(
 
             for arg in args:
                 if arg is bool:
+                    if field_name == "translate_table_text":
+                        parser.add_argument(
+                            f"--{args_name}", action=argparse.BooleanOptionalAction,
+                            default=MagicDefault, help=field_detail.description,
+                        )
+                        continue
                     parser.add_argument(
                         f"--{args_name}",
                         action="store_true"
@@ -154,11 +164,12 @@ class ConfigManager:
         """Ensure the configuration directory exists"""
         DEFAULT_CONFIG_DIR.mkdir(parents=True, exist_ok=True)
 
-    def _read_toml_file(self, file_path: Path) -> dict:
+    def _read_toml_file(self, file_path: Path, *, required: bool = False) -> dict:
         """Read and parse a TOML file
 
         Args:
             file_path: Path to the TOML file
+            required: Raise a sanitized error if the file cannot be read
 
         Returns:
             Parsed TOML content as dictionary
@@ -169,11 +180,13 @@ class ConfigManager:
                     content = tomlkit.load(f)
             # Convert "null" strings back to None
             return self._process_toml_content(dict(content))
-        except FileNotFoundError:
-            log.debug(f"Config file not found: {file_path}")
-            return {}
         except Exception as e:
-            log.warning(f"Error reading config file {file_path}: {e}")
+            if required:
+                raise ValueError(_NATIVE_CONFIG_ERROR) from None
+            if isinstance(e, FileNotFoundError):
+                log.debug(f"Config file not found: {file_path}")
+            else:
+                log.warning(f"Error reading config file {file_path}: {e}")
             return {}
 
     def _process_toml_content(self, content: dict) -> dict:
@@ -562,6 +575,11 @@ class ConfigManager:
             for k, v in vars(args).items()
             if v is not MagicDefault
         }
+        cli_protocol = cli_args.get("openai_compatible_api_protocol", "").strip()
+        explicit_native_config = "config_file" in cli_args and cli_protocol in (
+            OPENAI_RESPONSES_PROTOCOL,
+            ANTHROPIC_MESSAGES_PROTOCOL,
+        )
         cli_parsed_args = self.parse_dict_vars(
             dict_vars=cli_args,
         )
@@ -585,12 +603,23 @@ class ConfigManager:
         )
         config_from_file_dicts = []
         if "config_file" in merged_args:
-            user_config = self._read_toml_file(Path(merged_args["config_file"]))
-            if not self.test_config(user_config):
-                log.error(
-                    f"Error in test_config: {merged_args['config_file']}, skip it"
-                )
-                user_config = {}
+            config_path = Path(merged_args["config_file"])
+            if explicit_native_config:
+                user_config = self._read_toml_file(config_path, required=True)
+                if not user_config:
+                    raise ValueError(_NATIVE_CONFIG_ERROR)
+                try:
+                    CLIEnvSettingsModel.model_validate(user_config)
+                except ValueError:
+                    raise ValueError(_NATIVE_CONFIG_ERROR) from None
+                default_config_file.pop("openaicompatible_detail", None)
+            else:
+                user_config = self._read_toml_file(config_path)
+                if not self.test_config(user_config):
+                    log.error(
+                        f"Error in test_config: {merged_args['config_file']}, skip it"
+                    )
+                    user_config = {}
 
             config_from_file_dicts.append(copy.deepcopy(user_config))
             del merged_args["config_file"]
@@ -608,8 +637,13 @@ class ConfigManager:
             CLIEnvSettingsModel, config_from_file_args
         )
 
-        cli_settings = self._build_model_from_args(CLIEnvSettingsModel, merged_args)
-        cli_settings.validate_settings()
+        try:
+            cli_settings = self._build_model_from_args(CLIEnvSettingsModel, merged_args)
+            cli_settings.validate_settings()
+        except ValueError:
+            if explicit_native_config:
+                raise ValueError(_NATIVE_CONFIG_ERROR) from None
+            raise
         return cli_settings
 
     def write_user_default_config_file(self, settings: CLIEnvSettingsModel):

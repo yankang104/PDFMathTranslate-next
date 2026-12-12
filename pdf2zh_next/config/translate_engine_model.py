@@ -18,6 +18,9 @@ GUI_SENSITIVE_FIELDS = []
 # any field in GUI_PASSWORD_FIELDS will be masked in GUI and treated as password
 GUI_PASSWORD_FIELDS = []
 
+OPENAI_RESPONSES_PROTOCOL = "openai-responses"
+ANTHROPIC_MESSAGES_PROTOCOL = "anthropic-messages"
+
 logger = logging.getLogger(__name__)
 
 
@@ -75,6 +78,7 @@ class OpenAISettings(BaseModel):
     """OpenAI API settings"""
 
     _openai_extra_body: dict[str, typing.Any] | None = PrivateAttr(default=None)
+    _openai_compatible_api_protocol: str | None = PrivateAttr(default=None)
 
     translate_engine_type: Literal["OpenAI"] = Field(default="OpenAI")
     support_llm: Literal["yes", "no"] = Field(
@@ -115,7 +119,10 @@ class OpenAISettings(BaseModel):
         if not self.openai_api_key:
             raise ValueError("OpenAI API key is required")
         self.openai_api_key = _clean_string(self.openai_api_key)
-        self.openai_base_url = _clean_url(self.openai_base_url)
+        if self._openai_compatible_api_protocol:
+            self.openai_base_url = _clean_string(self.openai_base_url)
+        else:
+            self.openai_base_url = _clean_url(self.openai_base_url)
         self.openai_model = _clean_string(self.openai_model)
         self.openai_timeout = _check_if_positive_float(
             _clean_string(self.openai_timeout),
@@ -716,6 +723,10 @@ class OpenAICompatibleSettings(BaseModel):
     openai_compatible_base_url: str | None = Field(
         default=None, description="Base URL for OpenAI Compatible service"
     )
+    openai_compatible_api_protocol: str | None = Field(
+        default=None,
+        description="API protocol (openai-compatible, openai-responses, or anthropic-messages)",
+    )
     openai_compatible_api_key: str | None = Field(
         default=None, description="API key for OpenAI Compatible service"
     )
@@ -727,7 +738,7 @@ class OpenAICompatibleSettings(BaseModel):
     )
     openai_compatible_reasoning_effort: str | None = Field(
         default=None,
-        description="Reasoning effort for OpenAI Compatible service (minimal/low/medium/high)",
+        description="Reasoning effort supported by the selected model and API protocol",
     )
     openai_compatible_send_temperature: bool | None = Field(
         default=None, description="Send temperature to OpenAI Compatible service"
@@ -747,7 +758,20 @@ class OpenAICompatibleSettings(BaseModel):
         if not self.openai_compatible_model:
             raise ValueError("OpenAI Compatible model is required")
         self.openai_compatible_api_key = _clean_string(self.openai_compatible_api_key)
-        self.openai_compatible_base_url = _clean_url(self.openai_compatible_base_url)
+        protocol = _clean_string(self.openai_compatible_api_protocol) or None
+        self.openai_compatible_api_protocol = protocol
+        if protocol in (None, "openai-compatible"):
+            self.openai_compatible_base_url = _clean_url(
+                self.openai_compatible_base_url
+            )
+        elif protocol in (OPENAI_RESPONSES_PROTOCOL, ANTHROPIC_MESSAGES_PROTOCOL):
+            self.openai_compatible_base_url = _clean_string(
+                self.openai_compatible_base_url
+            )
+        else:
+            raise ValueError(
+                "API protocol must be openai-compatible, openai-responses, or anthropic-messages"
+            )
         self.openai_compatible_model = _clean_string(self.openai_compatible_model)
         self.openai_compatible_timeout = _check_if_positive_float(
             _clean_string(self.openai_compatible_timeout), field="Timeout"
@@ -767,16 +791,37 @@ class OpenAICompatibleSettings(BaseModel):
                 float(self.openai_compatible_temperature)
             except ValueError as e:
                 raise ValueError("Temperature must be a float") from e
-        if (
-            self.openai_compatible_send_reasoning_effort
-            and not self.openai_compatible_reasoning_effort
-        ):
-            raise ValueError(
-                "Reasoning effort is required when send reasoning effort is enabled"
-            )
+        if self.openai_compatible_send_reasoning_effort:
+            effort = self.openai_compatible_reasoning_effort
+            if not effort:
+                raise ValueError(
+                    "Reasoning effort is required when send reasoning effort is enabled"
+                )
+            if protocol == OPENAI_RESPONSES_PROTOCOL and effort not in (
+                "none",
+                "minimal",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+            ):
+                raise ValueError(
+                    "Reasoning effort for OpenAI Responses must be none, minimal, low, medium, high, xhigh, or max"
+                )
+            if protocol == ANTHROPIC_MESSAGES_PROTOCOL and effort not in (
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+            ):
+                raise ValueError(
+                    "Reasoning effort for Anthropic Messages must be low, medium, high, xhigh, or max"
+                )
 
     def transform(self) -> OpenAISettings:
-        return OpenAISettings(
+        settings = OpenAISettings(
             openai_model=self.openai_compatible_model,
             openai_api_key=self.openai_compatible_api_key,
             openai_base_url=self.openai_compatible_base_url,
@@ -787,6 +832,14 @@ class OpenAICompatibleSettings(BaseModel):
             openai_send_reasoning_effort=self.openai_compatible_send_reasoning_effort,
             openai_enable_json_mode=self.openai_compatible_enable_json_mode,
         )
+        if self.openai_compatible_api_protocol in (
+            OPENAI_RESPONSES_PROTOCOL,
+            ANTHROPIC_MESSAGES_PROTOCOL,
+        ):
+            settings._openai_compatible_api_protocol = (
+                self.openai_compatible_api_protocol
+            )
+        return settings
 
 
 GUI_PASSWORD_FIELDS.append("openai_compatible_api_key")

@@ -1,4 +1,5 @@
 import asyncio
+import inspect
 import logging
 import logging.handlers
 import multiprocessing
@@ -535,9 +536,11 @@ def create_babeldoc_config(settings: SettingsModel, file: Path) -> BabelDOCConfi
     if translator is None:
         raise ValueError("No translator found")
 
-    if (
+    if settings.translation.no_auto_extract_glossary:
+        term_extraction_translator = translator
+    elif (
         settings.term_extraction_engine_settings == settings.translate_engine_settings
-        and settings.translation.term_qps == settings.translation.qps
+        and settings.translation.term_qps in (None, settings.translation.qps)
     ):
         term_extraction_translator = translator
         if recommended_qps := getattr(translator, "pdf2zh_next_recommended_qps", None):
@@ -573,11 +576,12 @@ def create_babeldoc_config(settings: SettingsModel, file: Path) -> BabelDOCConfi
         watermark_output_mode, BabelDOCWatermarkMode.Watermarked
     )
 
-    table_model = None
-    if settings.pdf.translate_table_text:
-        from babeldoc.docvision.table_detection.rapidocr import RapidOCRModel
-
-        table_model = RapidOCRModel()
+    # Upstream 0.8.x builds without the native table switch ignore table_model.
+    table_options = {}
+    if "translate_table_text" in inspect.signature(BabelDOCConfig).parameters:
+        table_options["translate_table_text"] = settings.pdf.translate_table_text
+    else:
+        logger.warning("This BabelDOC build cannot control table text translation; using engine defaults.")
 
     babeldoc_config = BabelDOCConfig(
         input_file=file,
@@ -607,8 +611,7 @@ def create_babeldoc_config(settings: SettingsModel, file: Path) -> BabelDOCConfi
         skip_clean=settings.pdf.skip_clean,
         # 添加分割策略
         split_strategy=split_strategy,
-        # 添加表格模型，仅在需要翻译表格时
-        table_model=table_model,
+        **table_options,
         skip_scanned_detection=settings.pdf.skip_scanned_detection,
         ocr_workaround=settings.pdf.ocr_workaround,
         custom_system_prompt=settings.translation.custom_system_prompt,
@@ -616,7 +619,9 @@ def create_babeldoc_config(settings: SettingsModel, file: Path) -> BabelDOCConfi
         auto_enable_ocr_workaround=settings.pdf.auto_enable_ocr_workaround,
         pool_max_workers=settings.translation.pool_max_workers,
         auto_extract_glossary=not settings.translation.no_auto_extract_glossary,
+        save_auto_extracted_glossary=settings.translation.save_auto_extracted_glossary,
         primary_font_family=settings.translation.primary_font_family,
+        **({"typography": settings.translation.typography} if settings.translation.typography else {}),
         only_include_translated_page=settings.pdf.only_include_translated_page,
         # BabelDOC v0.5.1 new options
         merge_alternating_line_numbers=not settings.pdf.no_merge_alternating_line_numbers,
@@ -772,6 +777,8 @@ async def do_translate_file_async(
                         if not ignore_error:
                             raise RuntimeError(f"Translation error: {error_msg}")
                         break
+                else:
+                    raise RuntimeError("Translation stream ended without a finish event")
             except TranslationError as e:
                 # Already logged in do_translate_async_stream
                 error_count += 1

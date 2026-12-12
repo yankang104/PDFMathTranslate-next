@@ -49,7 +49,12 @@ def find_all_files_in_directory(directory_path):
 async def main() -> int:
     from rich.logging import RichHandler
 
-    logging.basicConfig(level=logging.INFO, handlers=[RichHandler()])
+    # Keep errors intact for callers that collect them from stderr.
+    console_handler = RichHandler()
+    console_handler.addFilter(lambda record: record.levelno < logging.ERROR)
+    error_handler = logging.StreamHandler()
+    error_handler.setLevel(logging.ERROR)
+    logging.basicConfig(level=logging.INFO, handlers=[console_handler, error_handler])
 
     settings = ConfigManager().initialize_config()
     if settings.basic.debug:
@@ -99,8 +104,8 @@ async def main() -> int:
         return 0
 
     assert len(settings.basic.input_files) >= 1, "At least one input file is required"
-    await do_translate_file_async(settings, ignore_error=True)
-    return 0
+    errors = await do_translate_file_async(settings, ignore_error=True)
+    return 1 if errors else 0
 
 
 def cli():

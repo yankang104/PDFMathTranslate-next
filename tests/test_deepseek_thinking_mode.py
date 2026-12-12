@@ -3,6 +3,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import httpx
 from pdf2zh_next.config.model import SettingsModel
 from pdf2zh_next.config.translate_engine_model import DeepSeekSettings
 from pdf2zh_next.translator.translator_impl.openai import OpenAITranslator
@@ -26,7 +27,8 @@ class FakeCompletions:
 
 
 class FakeOpenAIClient:
-    def __init__(self):
+    def __init__(self, base_url: str):
+        self.base_url = httpx.URL(base_url)
         self.completions = FakeCompletions()
         self.chat = SimpleNamespace(completions=self.completions)
 
@@ -49,7 +51,7 @@ def build_deepseek_settings(
 
 
 def build_translator(settings: SettingsModel) -> tuple[OpenAITranslator, FakeOpenAIClient]:
-    fake_client = FakeOpenAIClient()
+    fake_client = FakeOpenAIClient(settings.translate_engine_settings.openai_base_url)
     with patch(
         "pdf2zh_next.translator.translator_impl.openai.openai.OpenAI",
         return_value=fake_client,

@@ -127,6 +127,11 @@ class TranslationSettings(BaseModel):
         default=None,
         description="Override primary font family for translated text. Choices: 'serif' for serif fonts, 'sans-serif' for sans-serif fonts, 'script' for script/italic fonts. If not specified, uses automatic font selection based on original text properties.",
     )
+    typography: str | None = Field(
+        default=None,
+        description="JSON typography overrides for title, heading, body, caption and footnote. "
+        "Each role supports scale (0.75–1.5), family and latin_family.",
+    )
 
 
 class PDFSettings(BaseModel):

@@ -25,6 +25,12 @@ class DuplicateModel(BaseModel):
 
 
 class TestBuildArgsParser:
+    def test_table_flag_enables_translation_and_omission_preserves_toml(self):
+        parser, _ = build_args_parser()
+        assert parser.parse_args([]).translate_table_text is MagicDefault
+        assert parser.parse_args(["--translate-table-text"]).translate_table_text is True
+        assert parser.parse_args(["--no-translate-table-text"]).translate_table_text is False
+
     def test_basic_parser_creation(self):
         """Test basic parser creation"""
         parser, field_name2type = build_args_parser()
@@ -81,6 +87,32 @@ class TestBuildArgsParser:
         assert args.deepseek_thinking_mode is MagicDefault
 
 class TestConfigManager:
+    def test_explicit_typography_reset_overrides_environment_and_config_files(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, clean_env
+    ):
+        user_config = tmp_path / "user.toml"
+        user_config.write_text(
+            "[translation]\ntypography = '{\"body\":{\"scale\":0.8}}'\n",
+            encoding="utf-8",
+        )
+        server_config = tmp_path / "server.toml"
+        server_config.write_text(
+            "[translation]\ntypography = '{\"body\":{\"scale\":0.9}}'\n",
+            encoding="utf-8",
+        )
+        manager = ConfigManager()
+        monkeypatch.setattr(manager, "_default_config_file_path", user_config)
+        monkeypatch.setattr(manager, "_update_version_default_config", lambda: None)
+        monkeypatch.setenv("PDF2ZH_TYPOGRAPHY", '{"body":{"scale":0.7}}')
+        monkeypatch.setattr("sys.argv", [
+            "pdf2zh_next", "--openai", "--openai-api-key", "test-key",
+            "--config-file", str(server_config), "--typography", "{}",
+        ])
+
+        settings = manager.initialize_cli_config().to_settings_model()
+
+        assert settings.translation.typography == "{}"
+
     def test_singleton(self):
         """Test ConfigManager singleton pattern"""
         cm1 = ConfigManager()

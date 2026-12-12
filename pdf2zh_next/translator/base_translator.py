@@ -79,13 +79,15 @@ class BaseTranslator(ABC):
         if not (self.ignore_cache or ignore_cache):
             try:
                 cache = self.cache.get(text)
-                if cache is not None:
+                if cache and cache.strip():
                     self.translate_cache_call_count += 1
                     return cache
             except Exception as e:
                 logger.debug(f"try get cache failed, ignore it: {e}")
         self.rate_limiter.wait(rate_limit_params)
         translation = self.do_translate(text, rate_limit_params)
+        if text and (not translation or not translation.strip()):
+            raise ValueError(f"{self.name} returned no translation text")
         if not (self.ignore_cache or ignore_cache):
             self.cache.set(text, translation)
         return translation
@@ -100,13 +102,15 @@ class BaseTranslator(ABC):
         if not (self.ignore_cache or ignore_cache):
             try:
                 cache = self.cache.get(text)
-                if cache is not None:
+                if cache and cache.strip():
                     self.translate_cache_call_count += 1
                     return cache
             except Exception as e:
                 logger.debug(f"try get cache failed, ignore it: {e}")
         self.rate_limiter.wait(rate_limit_params)
         translation = self.do_llm_translate(text, rate_limit_params)
+        if text and (not translation or not translation.strip()):
+            raise ValueError(f"{self.name} returned no translation text")
         if not (self.ignore_cache or ignore_cache):
             self.cache.set(text, translation)
         return translation
@@ -139,7 +143,7 @@ class BaseTranslator(ABC):
         :param content: Non-streaming text content
         :return: Text without a thought chain
         """
-        return re.sub(r"^<think>.+?</think>", "", content, count=1, flags=re.DOTALL)
+        return re.sub(r"^<think>.*?</think>", "", content, count=1, flags=re.DOTALL)
 
     def __str__(self):
         """

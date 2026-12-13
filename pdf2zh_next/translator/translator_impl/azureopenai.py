@@ -30,6 +30,10 @@ class AzureOpenAITranslator(BaseTranslator):
             api_version=settings.translate_engine_settings.azure_openai_api_version,
             api_key=settings.translate_engine_settings.azure_openai_api_key,
         )
+        endpoint = self.client.base_url.copy_merge_params(
+            {"api-version": settings.translate_engine_settings.azure_openai_api_version}
+        )
+        self.set_body_cache_endpoint(str(endpoint))
         self.add_cache_impact_parameters("temperature", self.options["temperature"])
         self.model = settings.translate_engine_settings.azure_openai_model
         self.add_cache_impact_parameters("model", self.model)

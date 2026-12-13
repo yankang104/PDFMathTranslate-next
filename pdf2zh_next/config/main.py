@@ -307,11 +307,9 @@ class ConfigManager:
         cli_parsed_args = self.parse_dict_vars(
             dict_vars=cli_args,
         )
-        log.debug(f"CLI args: {cli_parsed_args}")
         self._settings = self._build_model_from_args(
             CLIEnvSettingsModel, cli_parsed_args
         ).to_settings_model()
-        log.debug(f"Settings from CLI: {self._settings.model_dump_json()}")
 
     def parse_env_vars(
         self,
@@ -394,8 +392,6 @@ class ConfigManager:
                     else:
                         log.debug(f"Field {field_name} not found in type hints")
 
-        if recursion_depth == 0:
-            log.debug(f"Environment settings: {env_settings}")
         return env_settings
 
     def _convert_env_value(
@@ -555,7 +551,7 @@ class ConfigManager:
         """Initialize configuration from all sources"""
         # Parse CLI arguments (highest priority)
         self._settings = self.initialize_cli_config().to_settings_model()
-        log.debug(f"Initialized settings: {self._settings.model_dump_json()}")
+        log.debug("Initialized translation settings")
 
         return self._settings
 
@@ -583,10 +579,17 @@ class ConfigManager:
         cli_parsed_args = self.parse_dict_vars(
             dict_vars=cli_args,
         )
-        # Parse environment variables (middle priority)
-        env_vars = self.parse_env_vars()
-        # Read default configuration file (lower priority)
-        default_config_file = self._read_toml_file(self._default_config_file_path)
+        # A pool belongs to a single job. Saved engines (including separate
+        # term extraction) must never receive this job's data or credentials.
+        pool_job = bool(cli_args.get("llm_failover_file"))
+        if pool_job:
+            env_vars = self.parse_dict_vars(dict_vars={
+                k: v for k, v in os.environ.items() if k == "PDF2ZH_WATERMARK_OUTPUT_MODE"
+            }, prefix="PDF2ZH_")
+            default_config_file = {}
+        else:
+            env_vars = self.parse_env_vars()
+            default_config_file = self._read_toml_file(self._default_config_file_path)
 
         if not self.test_config(default_config_file):
             default_config_file = {}
@@ -604,17 +607,19 @@ class ConfigManager:
         config_from_file_dicts = []
         if "config_file" in merged_args:
             config_path = Path(merged_args["config_file"])
-            if explicit_native_config:
-                user_config = self._read_toml_file(config_path, required=True)
+            strict = explicit_native_config or pool_job
+            user_config = self._read_toml_file(config_path, required=strict)
+            translation = user_config.get('translation')
+            if strict or (isinstance(translation, dict) and 'rpm' in translation):
                 if not user_config:
                     raise ValueError(_NATIVE_CONFIG_ERROR)
                 try:
                     CLIEnvSettingsModel.model_validate(user_config)
                 except ValueError:
-                    raise ValueError(_NATIVE_CONFIG_ERROR) from None
-                default_config_file.pop("openaicompatible_detail", None)
+                    raise ValueError("Invalid translation settings in --config-file") from None
+                if strict:
+                    default_config_file.pop("openaicompatible_detail", None)
             else:
-                user_config = self._read_toml_file(config_path)
                 if not self.test_config(user_config):
                     log.error(
                         f"Error in test_config: {merged_args['config_file']}, skip it"
@@ -641,9 +646,11 @@ class ConfigManager:
             cli_settings = self._build_model_from_args(CLIEnvSettingsModel, merged_args)
             cli_settings.validate_settings()
         except ValueError:
-            if explicit_native_config:
+            if explicit_native_config or pool_job:
                 raise ValueError(_NATIVE_CONFIG_ERROR) from None
             raise
+        # Never inherit a private provider pool from a previous job or the environment.
+        cli_settings.basic.llm_failover_file = cli_args.get("llm_failover_file")
         return cli_settings
 
     def write_user_default_config_file(self, settings: CLIEnvSettingsModel):

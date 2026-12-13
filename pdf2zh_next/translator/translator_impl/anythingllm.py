@@ -24,6 +24,7 @@ class AnythingLLMTranslator(BaseTranslator):
     ):
         super().__init__(settings, rate_limiter)
         self.api_url = settings.translate_engine_settings.anythingllm_url
+        self.set_body_cache_endpoint(self.api_url)
         self.api_key = settings.translate_engine_settings.anythingllm_apikey
         self.headers = {
             "accept": "application/json",

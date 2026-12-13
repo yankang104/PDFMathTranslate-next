@@ -10,14 +10,16 @@ from pdf2zh_next.config.translate_engine_model import TranslateEngineSettingErro
 from pdf2zh_next.translator.base_rate_limiter import BaseRateLimiter
 from pdf2zh_next.translator.base_translator import BaseTranslator
 from pdf2zh_next.translator.rate_limiter.qps_rate_limiter import QPSRateLimiter
+from pdf2zh_next.translator.rate_limiter.qps_rate_limiter import RequestWindow
+from pdf2zh_next.translator.rate_limiter.qps_rate_limiter import quota_key
 
 logger = logging.getLogger(__name__)
 
 
-def get_rate_limiter(qps: int | None) -> BaseRateLimiter | None:
+def get_rate_limiter(qps: int | None, window: RequestWindow | None = None) -> BaseRateLimiter | None:
     """Create rate limiter based on qps value."""
     if qps and qps > 0:
-        return QPSRateLimiter(qps)
+        return QPSRateLimiter(qps, window)
     return None
 
 
@@ -76,10 +78,20 @@ def _create_translator_instance(
     raise ValueError("No translator found")
 
 
-def get_translator(settings: SettingsModel) -> BaseTranslator:
+def get_translator(settings: SettingsModel, *, checkpoint=None) -> BaseTranslator:
     """Get main translator instance according to translate_engine_settings."""
     translator_config = settings.translate_engine_settings
-    rate_limiter = get_rate_limiter(settings.translation.qps)
+    rate_limiter = get_rate_limiter(settings.translation.qps, RequestWindow(settings.translation.rpm))
+    if checkpoint:
+        rate_limiter.checkpoint = checkpoint
+    if settings.basic.llm_failover_file:
+        from pdf2zh_next.translator.failover import FailoverTranslator
+
+        translator = FailoverTranslator(settings, rate_limiter)
+        if checkpoint:
+            translator.checkpoint = checkpoint
+        translator.translate("Hello", ignore_cache=True)
+        return translator
     translator, recommended_qps, recommended_pool_max_workers = (
         _create_translator_instance(
             settings=settings,
@@ -97,7 +109,7 @@ def get_translator(settings: SettingsModel) -> BaseTranslator:
     return translator
 
 
-def get_term_translator(settings: SettingsModel) -> BaseTranslator | None:
+def get_term_translator(settings: SettingsModel, main: BaseTranslator | None = None, *, checkpoint=None) -> BaseTranslator | None:
     """Get term-extraction translator instance if configured.
 
     This translator uses a potentially different engine and separate rate limit
@@ -109,7 +121,12 @@ def get_term_translator(settings: SettingsModel) -> BaseTranslator | None:
 
     # Prefer dedicated term_qps, fallback to main qps when not set
     term_qps = settings.translation.term_qps or settings.translation.qps
-    rate_limiter = get_rate_limiter(term_qps)
+    key = quota_key(translator_config)
+    shared = key is not None and key == quota_key(settings.translate_engine_settings)
+    window = main.rate_limiter.window if shared and main else None
+    rate_limiter = get_rate_limiter(term_qps, window)
+    if checkpoint:
+        rate_limiter.checkpoint = checkpoint
 
     translator, recommended_qps, recommended_pool_max_workers = (
         _create_translator_instance(

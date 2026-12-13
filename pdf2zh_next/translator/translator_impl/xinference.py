@@ -28,6 +28,7 @@ class XinferenceTranslator(BaseTranslator):
         self.client = Client(
             base_url=settings.translate_engine_settings.xinference_host,
         )
+        self.set_body_cache_endpoint(settings.translate_engine_settings.xinference_host)
         self.add_cache_impact_parameters("temperature", self.options["temperature"])
         self.model = settings.translate_engine_settings.xinference_model
         self.add_cache_impact_parameters("model", self.model)
@@ -64,6 +65,8 @@ class XinferenceTranslator(BaseTranslator):
         before_sleep=before_sleep_log(logger, logging.WARNING),
     )
     def do_llm_translate(self, text, rate_limit_params: dict = None):
+        if text is None:
+            return None
         for model in self.model.split(";"):
             try:
                 xf_model = self.client.get_model(model)

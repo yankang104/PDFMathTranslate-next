@@ -10,7 +10,7 @@ on:
   # push:
     # debug purpose
 env:
-  WIN_EXE_PYTHON_VERSION: 3.13.3
+  WIN_EXE_PYTHON_VERSION: 3.12.10
 jobs:
   build-win64-exe:
     runs-on: windows-latest
@@ -85,7 +85,7 @@ jobs:
           ./dep_build/venv/Scripts/activate
 
           Write-Host "==== 在 venv 环境中安装项目依赖 ===="
-          uv pip install .
+          uv pip install --no-sources . "BabelDOC @ https://github.com/yankang104/BabelDOC/releases/download/v0.8.2-yk.1/babeldoc-0.8.2%2Byk.1-cp312-cp312-win_amd64.whl"
 
           Write-Host "==== 复制 venv/Lib/site-packages 到 build/ ===="
           Copy-Item -Path "./dep_build/venv/Lib/site-packages" -Destination "./build/site-packages" -Recurse -Force
@@ -100,7 +100,7 @@ jobs:
               exit 1
           }
 
-          uv run --active babeldoc --generate-offline-assets ./build
+          babeldoc --generate-offline-assets ./build
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v5

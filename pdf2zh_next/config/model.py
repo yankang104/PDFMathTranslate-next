@@ -42,6 +42,12 @@ class BasicSettings(BaseModel):
     input_files: set[str] = Field(
         default=set(), description="Input PDF files to process"
     )
+    translation_report: str | None = Field(
+        default=None, description="Write translation quality for one PDF to a new .json file"
+    )
+    llm_failover_file: str | None = Field(
+        default=None, description="Private ordered provider configuration for this PDF"
+    )
     debug: bool = Field(default=False, description="Enable debug mode")
     gui: bool = Field(default=False, description="Enable GUI mode")
     warmup: bool = Field(
@@ -95,6 +101,9 @@ class TranslationSettings(BaseModel):
         default=None, description="Output directory for translated files"
     )
     qps: int = Field(default=4, description="QPS limit for translation service")
+    rpm: int = Field(
+        default=0, description="Requests per rolling minute for the main LLM (0 disables the cap)"
+    )
     ignore_cache: bool = Field(default=False, description="Ignore translation cache")
     custom_system_prompt: str | None = Field(
         default=None,
@@ -380,6 +389,11 @@ class SettingsModel(BaseModel):
 
         if self.translation.qps < 1:
             raise ValueError("qps must be greater than 0")
+
+        if self.translation.rpm < 0:
+            raise ValueError("rpm cannot be negative")
+        if self.translation.rpm and main_engine_type != "OpenAI":
+            raise ValueError("rpm requires an OpenAI-compatible translation service")
 
         if self.translation.term_qps is not None and self.translation.term_qps < 1:
             raise ValueError("term_qps must be greater than 0")

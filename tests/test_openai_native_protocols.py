@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
+from unittest.mock import Mock
 from unittest.mock import patch
 
 import httpx
@@ -185,6 +186,12 @@ class TestNativeConfigFile(unittest.TestCase):
             settings.openaicompatible_detail.openai_compatible_api_key,
             "saved-placeholder-key",
         )
+
+    def test_invalid_explicit_rpm_cannot_fall_back_to_unlimited_defaults(self):
+        job = self.directory / "job.toml"
+        job.write_text('[translation]\nrpm = "invalid"\n', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "--config-file"):
+            self.initialize_cli(job, "openai-compatible")
 
 
 class TestOpenAINativeProtocols(unittest.TestCase):
@@ -487,6 +494,41 @@ class TestOpenAINativeProtocols(unittest.TestCase):
                     all(request.content == requests[0].content for request in requests)
                 )
 
+    def test_byline_request_has_its_own_timeout_and_no_gateway_retries(self):
+        for protocol in ("openai-compatible", "openai-responses", "anthropic-messages"):
+            with self.subTest(protocol=protocol), patch("time.sleep"):
+                translator, requests = self.create_translator(protocol, failure_statuses=(502,) * 5)
+                translator.rate_limiter = Mock()
+                with self.assertRaises((openai.APIStatusError, httpx.HTTPStatusError)):
+                    translator.do_llm_translate("names", {"author_timeout": 8.0})
+                self.assertEqual(len(requests), 1)
+                translator.rate_limiter.wait.assert_called_once_with({"author_timeout": 8.0})
+                self.assertEqual(requests[0].extensions["timeout"]["read"], 8.0)
+                self.assertNotIn("timeout", json.loads(requests[0].content))
+
+    def test_each_http_attempt_takes_one_permit(self):
+        for protocol in ("openai-compatible", "openai-responses", "anthropic-messages"):
+            with self.subTest(protocol=protocol), patch("time.sleep"):
+                tr, requests = self.create_translator(protocol, failure_statuses=(429,) * 3)
+                tr.rate_limiter = Mock()
+                tr.llm_translate("sample", ignore_cache=True)
+                self.assertEqual((len(requests), tr.rate_limiter.wait.call_count), (4, 4))
+                self.assertEqual(tr.translate_call_count, 1)
+                self.assertEqual(tr.http_request_count.value, 4)
+
+    def test_probe_and_cached_translation_take_no_permits(self):
+        for protocol in ("openai-compatible", "openai-responses", "anthropic-messages"):
+            with self.subTest(protocol=protocol), in_memory_translation_cache():
+                tr, requests = self.create_translator(protocol)
+                tr.rate_limiter = Mock()
+                self.assertIsNone(tr.do_llm_translate(None))
+                self.assertEqual((len(requests), tr.rate_limiter.wait.call_count), (0, 0))
+                first = tr.translate("sample")
+                self.assertEqual(first, tr.translate("sample"))
+                self.assertEqual((len(requests), tr.rate_limiter.wait.call_count), (1, 1))
+                self.assertEqual(tr.http_request_count.value, 1)
+                self.assertEqual(tr.translate_call_count, 2)
+
     def test_persistent_gateway_error_stops_and_preserves_http_status(self):
         for protocol, error_type, max_requests in (
             ("openai-responses", openai.InternalServerError, 4),
@@ -507,9 +549,11 @@ class TestOpenAINativeProtocols(unittest.TestCase):
         for protocol in ("openai-compatible", "openai-responses", "anthropic-messages"):
             with self.subTest(protocol=protocol), patch("time.sleep"):
                 translator, requests = self.create_translator(protocol, failure_statuses=(429,) * 5)
+                translator.rate_limiter = Mock()
                 with self.assertRaises(openai.RateLimitError):
                     translator.do_translate("sample")
                 self.assertEqual(len(requests), 4)
+                self.assertEqual(translator.rate_limiter.wait.call_count, 4)
             with self.subTest(protocol=protocol, opt_out=True), patch("time.sleep"):
                 translator, requests = self.create_translator(
                     protocol, initial_response=httpx.Response(
@@ -544,6 +588,7 @@ class TestOpenAINativeProtocols(unittest.TestCase):
                     ),
                 )
 
+                translator.rate_limiter = Mock()
                 with (
                     patch("time.sleep"),
                     self.assertRaises(openai.APIStatusError) as raised,
@@ -552,6 +597,7 @@ class TestOpenAINativeProtocols(unittest.TestCase):
 
                 self.assertEqual(raised.exception.status_code, status)
                 self.assertEqual(len(requests), 1)
+                translator.rate_limiter.wait.assert_called_once_with(None)
 
     def test_native_response_without_translation_text_fails(self):
         responses = {

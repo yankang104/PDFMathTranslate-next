@@ -1,13 +1,27 @@
 import asyncio
+import json
 from contextlib import nullcontext
+from importlib import import_module
 from types import SimpleNamespace
+from unittest.mock import Mock
+from unittest.mock import patch
 
+import httpx
 import pytest
 from babeldoc.docvision.base_doclayout import DocLayoutModel
+from babeldoc.format.pdf.translation_config import TranslateResult
+from babeldoc.format.pdf.translation_config import TranslationSummary
+from babeldoc.rust_translation_service import RustTranslatorService
 from pdf2zh_next import high_level
+from pdf2zh_next.config import translate_engine_model
+from pdf2zh_next.config.main import ConfigManager
 from pdf2zh_next.config.model import SettingsModel
 from pdf2zh_next.config.translate_engine_model import OpenAISettings
+from pdf2zh_next.translator import cache
+from pdf2zh_next.translator.base_translator import BaseTranslator
 from pdf2zh_next.translator.translator_impl.openai import OpenAITranslator
+from pdf2zh_next.translator.translator_impl.xinference import XinferenceTranslator
+from peewee import SqliteDatabase
 
 
 @pytest.mark.parametrize(
@@ -19,7 +33,7 @@ def test_only_active_distinct_translators_are_probed(
 ):
     checks = []
 
-    def offline_translation(self, text, rate_limit_params=None):
+    def offline_translation(self, text, _rate_limit_params=None):
         checks.append((self.model, text))
         return "你好"
 
@@ -45,7 +59,8 @@ def test_only_active_distinct_translators_are_probed(
 
 @pytest.mark.parametrize("enabled", [False, True])
 def test_output_policies_reach_the_engine(tmp_path, monkeypatch, enabled):
-    monkeypatch.setattr(high_level, "get_translator", lambda settings: object())
+    translator = SimpleNamespace(get_body_cache=lambda: None)
+    monkeypatch.setattr(high_level, "get_translator", lambda _: translator)
     monkeypatch.setattr(DocLayoutModel, "load_available", staticmethod(object))
     settings = SettingsModel(translate_engine_settings=None)
     settings.translation.save_auto_extracted_glossary = enabled
@@ -59,15 +74,286 @@ def test_output_policies_reach_the_engine(tmp_path, monkeypatch, enabled):
         config.cleanup_temp_files()
 
 
-@pytest.mark.parametrize("events,failures", [([], 1), (["progress"], 1), (["error"], 1), (["finish"], 0)])
-def test_only_a_finish_event_completes_the_file(monkeypatch, events, failures):
-    async def stream(settings, file):
+@pytest.mark.parametrize(
+    "events,requested,has_summary,failures",
+    [
+        ([], True, False, 1),
+        (["progress"], True, False, 1),
+        (["error"], True, False, 1),
+        (["finish"], True, True, 0),
+        (["finish"], False, True, 0),
+        (["finish"], True, False, 0),
+    ],
+)
+def test_only_a_finish_event_completes_the_file(
+    tmp_path, monkeypatch, events, requested, has_summary, failures
+):
+    monkeypatch.chdir(tmp_path)
+    report = tmp_path / "translation-report.json"
+
+    async def stream(_settings, file):
+        result = TranslateResult(tmp_path / "translated.pdf", None)
+        result.original_pdf_path = file
+        result.total_seconds = 1
+        if has_summary:
+            result.summary = TranslationSummary(8, 2, [2, 5])
         for event in events:
-            yield {"type": event, "translate_result": SimpleNamespace(
-                original_pdf_path=file, mono_pdf_path="translated.pdf", dual_pdf_path=None, total_seconds=1,
-            )}
+            yield {"type": event, "translate_result": result}
 
     monkeypatch.setattr(high_level, "do_translate_async_stream", stream)
-    monkeypatch.setattr(high_level, "create_progress_handler", lambda config: (nullcontext(), lambda event: None))
-    settings = SettingsModel(translate_engine_settings=None, basic={"input_files": {"paper.pdf"}})
+    monkeypatch.setattr(high_level, "create_progress_handler", lambda _: (nullcontext(), Mock()))
+    settings = SettingsModel(translate_engine_settings=None, basic={
+        "input_files": {"paper.pdf"}, "translation_report": str(report) if requested else None,
+    })
     assert asyncio.run(high_level.do_translate_file_async(settings, ignore_error=True)) == failures
+    if requested and has_summary:
+        assert json.loads(report.read_text(encoding="utf-8")) == {
+            "outcome": "partial", "translated": 8, "unresolved": 2, "pages": [2, 5],
+        }
+    else:
+        assert not list(tmp_path.glob("*.json"))
+
+
+def test_report_option_requires_one_input(tmp_path, monkeypatch):
+    report = str(tmp_path / "quality.json")
+    monkeypatch.setattr(ConfigManager, "_instance", None)
+    monkeypatch.setattr("sys.argv", ["pdf2zh_next", "--translation-report", report, "a.pdf", "b.pdf"])
+    manager = ConfigManager()
+    manager.parse_cli_args()
+    assert manager.settings.basic.translation_report == report
+    with pytest.raises(ValueError, match="--translation-report"):
+        asyncio.run(high_level.do_translate_file_async(manager.settings))
+
+
+@pytest.mark.parametrize("filename", ["source.pdf", "source.zh.mono.pdf", "source.zh.dual.PDF"])
+def test_report_cannot_replace_an_input_or_output_pdf(tmp_path, monkeypatch, filename):
+    source = tmp_path / "source.pdf"
+    source.write_bytes(b"original")
+    report = tmp_path / filename
+    settings = SettingsModel(translate_engine_settings=None, basic={
+        "input_files": {str(source)}, "translation_report": str(report),
+    })
+    stream = Mock()
+    monkeypatch.setattr(high_level, "do_translate_async_stream", stream)
+    with pytest.raises(ValueError, match="--translation-report"):
+        asyncio.run(high_level.do_translate_file_async(settings))
+    stream.assert_not_called()
+    assert source.read_bytes() == b"original"
+
+
+def test_report_cannot_overwrite_a_file_created_during_translation(tmp_path, monkeypatch):
+    report = tmp_path / "other.json"
+
+    async def stream(_settings, _file):
+        report.write_text("belongs to another job", encoding="utf-8")
+        result = TranslateResult(None, None)
+        result.summary = TranslationSummary(2, 0, [])
+        yield {"type": "finish", "translate_result": result}
+
+    monkeypatch.setattr(high_level, "do_translate_async_stream", stream)
+    settings = SettingsModel(translate_engine_settings=None, basic={
+        "input_files": {"paper.pdf"}, "translation_report": str(report),
+    })
+    with pytest.raises(FileExistsError):
+        asyncio.run(high_level.do_translate_file_async(settings))
+    assert report.read_text(encoding="utf-8") == "belongs to another job"
+
+
+def test_legacy_babeldoc_without_report_uses_legacy_options(tmp_path, monkeypatch):
+    def legacy_config(**options):
+        assert "body_cache" not in options
+        assert "translate_table_text" not in options
+        return SimpleNamespace(**options)
+
+    monkeypatch.setattr(high_level, "BabelDOCConfig", legacy_config)
+    translator = object()
+    monkeypatch.setattr(high_level, "get_translator", lambda _: translator)
+    settings = SettingsModel(translate_engine_settings=None)
+    config = high_level.create_babeldoc_config(settings, tmp_path / "paper.pdf")
+    assert config.translator is translator
+
+
+def test_legacy_babeldoc_rejects_report_before_starting_translation(tmp_path, monkeypatch):
+    monkeypatch.setattr(high_level, "BabelDOCConfig", lambda **_: None)
+    stream = Mock()
+    monkeypatch.setattr(high_level, "do_translate_async_stream", stream)
+    settings = SettingsModel(translate_engine_settings=None, basic={
+        "input_files": {"paper.pdf"}, "translation_report": str(tmp_path / "report.json"),
+    })
+    with pytest.raises(ValueError, match="--translation-report.*BabelDOC"):
+        asyncio.run(high_level.do_translate_file_async(settings))
+    stream.assert_not_called()
+
+
+def test_xinference_probe_is_local():
+    settings = SettingsModel(translate_engine_settings=translate_engine_model.XinferenceSettings(
+        xinference_host="http://offline.invalid", xinference_model="local;backup",
+    ))
+    limiter = Mock()
+    with patch("pdf2zh_next.translator.translator_impl.xinference.Client") as client_class:
+        translator = XinferenceTranslator(settings, limiter)
+    client = client_class.return_value
+    chat = client.get_model.return_value.chat
+    chat.return_value = {"choices": [{"message": {"content": " 译文<end_of_turn>"}}]}
+
+    with patch.object(translator, "cache") as cache_spy:
+        assert translator.do_llm_translate(None) is None
+        client.get_model.assert_not_called()
+        limiter.wait.assert_not_called()
+        cache_spy.get.assert_not_called()
+        cache_spy.set.assert_not_called()
+
+    assert translator.do_llm_translate("source") == "译文"
+    client.get_model.assert_called_once_with("local")
+    chat.assert_called_once_with(
+        generate_config={"temperature": 0}, messages=[{"role": "user", "content": "source"}],
+    )
+
+
+def test_ordinary_adapter_takes_one_permit_before_dispatch():
+    calls = []
+
+    class OfflineTranslator(BaseTranslator):
+        def do_translate(self, text, rate_limit_params=None):
+            calls.append(("translate", text, rate_limit_params))
+            return "译文"
+
+    limiter = Mock()
+    limiter.wait.side_effect = lambda params: calls.append(("permit", params))
+    translator = OfflineTranslator(SettingsModel(translate_engine_settings=None), limiter)
+    params = {"qps": 2}
+    assert translator.translate("text", ignore_cache=True, rate_limit_params=params) == "译文"
+    assert calls == [("permit", params), ("translate", "text", params)]
+
+
+@pytest.fixture
+def body_config(tmp_path, monkeypatch, request):
+    database = SqliteDatabase(":memory:")
+    monkeypatch.setattr(DocLayoutModel, "load_available", staticmethod(object))
+    settings = SettingsModel(translate_engine_settings=OpenAISettings(openai_api_key="offline"))
+    settings.translation.output = str(tmp_path)
+    settings.translation.ignore_cache = request.param
+    settings.translation.no_auto_extract_glossary = True
+    settings.validate_settings()
+    with database.bind_ctx([cache._TranslationCache]), database.connection_context():
+        database.create_tables([cache._TranslationCache])
+        with patch.object(OpenAITranslator, "do_translate", return_value="你好"):
+            config = high_level.create_babeldoc_config(settings, tmp_path / "source.pdf")
+        try:
+            yield config
+        finally:
+            config.translator.client.close()
+            config.cleanup_temp_files()
+
+
+@pytest.mark.parametrize("body_config", [False], indirect=True)
+def test_body_cache_hit_counts_one_logical_call_without_a_permit(body_config):
+    translator = body_config.translator
+    calls_before = translator.translate_call_count
+    translator.rate_limiter = Mock()
+    reply = SimpleNamespace(message=SimpleNamespace(content="你好"), finish_reason="stop")
+    translator.client.chat.completions.create = Mock(return_value=SimpleNamespace(choices=[reply]))
+    service = RustTranslatorService(translator, body_config)
+    assert service.request_body("plain", "hello", {}, False) == ("你好", False)
+    service.commit_body("plain", "hello", "你好")
+    assert service.request_body("plain", "hello", {}, False) == ("你好", True)
+    assert translator.translate_call_count - calls_before == 2
+    assert translator.translate_cache_call_count == 1
+    translator.rate_limiter.wait.assert_called_once_with({})
+
+
+@pytest.mark.parametrize(
+    "engine,field,key_field",
+    [
+        ("AzureOpenAI", "azure_openai_base_url", "azure_openai_api_key"),
+        ("AzureOpenAI", "azure_openai_api_version", "azure_openai_api_key"),
+        ("Ollama", "ollama_host", None),
+        ("Xinference", "xinference_host", None),
+        ("Azure", "azure_endpoint", "azure_api_key"),
+        ("QwenMt", "qwenmt_base_url", "qwenmt_api_key"),
+        ("SiliconFlow", "siliconflow_base_url", "siliconflow_api_key"),
+        ("Dify", "dify_url", "dify_apikey"),
+        ("AnythingLLM", "anythingllm_url", "anythingllm_apikey"),
+    ],
+)
+def test_body_cache_distinguishes_endpoints_and_hides_credentials(engine, field, key_field):
+    module = import_module(f"pdf2zh_next.translator.translator_impl.{engine.lower()}")
+    translator_class = getattr(module, f"{engine}Translator")
+    settings_class = getattr(translate_engine_model, f"{engine}Settings")
+
+    def body_cache(route):
+        params = {key_field: "private-key"} if key_field else {}
+        if field == "azure_openai_api_version":
+            params["azure_openai_base_url"] = "https://private-host.invalid/v1"
+            params[field] = f"2024-0{route}-01"
+        else:
+            params[field] = f"https://private-host-{route}.invalid/v1?token=private-token"
+        settings = SettingsModel(translate_engine_settings=settings_class(**params))
+        translator = translator_class(settings, Mock())
+        if engine in ("AzureOpenAI", "QwenMt", "SiliconFlow"):
+            translator.client.close()
+        return translator.get_body_cache()
+
+    db = SqliteDatabase(":memory:")
+    with (
+        db.bind_ctx([cache._TranslationCache]), db.connection_context(),
+        patch("pdf2zh_next.translator.translator_impl.xinference.Client"),
+        patch("ollama.Client"),
+        patch("pdf2zh_next.translator.translator_impl.azure.TextTranslationClient"),
+    ):
+        db.create_tables([cache._TranslationCache])
+        body_cache(1).set("plain", "source", "translation")
+        assert body_cache(1).get("plain", "source") == "translation"
+        assert body_cache(2).get("plain", "source") is None
+        row = cache._TranslationCache.get()
+        assert "private-" not in row.translate_engine_params
+        assert len(json.loads(row.translate_engine_params)["endpoint_fingerprint"]) == 64
+
+
+@pytest.mark.parametrize("body_config", [False], indirect=True)
+def test_body_cache_commits_only_accepted_replies(body_config, monkeypatch):
+    translator = body_config.translator
+    translator.cache.set("prompt", "legacy reply")
+    valid = '[{"id":1,"output":"译文"}]'
+    replies = iter(["bad json", valid])
+
+    def send(_client, request, **_kwargs):
+        return httpx.Response(200, request=request, json={
+            "choices": [{"message": {"role": "assistant", "content": next(replies)}}],
+        })
+
+    monkeypatch.setattr(httpx.Client, "send", send)
+    translator.rate_limiter = Mock()
+    service = RustTranslatorService(translator, body_config)
+    body = body_config.body_cache
+    assert service.request_body("batch", "prompt", {}, False) == ("bad json", False)
+    assert body.get("batch", "prompt") is None
+    assert service.request_body("batch", "prompt", {}, False) == (valid, False)
+    service.commit_body("batch", "prompt", valid)
+    assert service.request_body("batch", "prompt", {}, False) == (valid, True)
+    assert translator.http_request_count.value == translator.rate_limiter.wait.call_count == 2
+    assert translator.cache.get("prompt") == "legacy reply"
+    assert body.get("batch", "other prompt") is None
+    assert body.get("llm-single", "prompt") is None
+    body.set("llm-single", "prompt", "单段")
+    assert body.get("plain", "prompt") is None
+    assert body.get("batch", "prompt") == valid
+    rows = list(cache._TranslationCache.select())
+    assert len(rows) == 3
+    for row in rows:
+        if row.translation != "legacy reply":
+            params = json.loads(row.translate_engine_params)
+            assert params.items() >= translator.cache.params.items()
+            assert "body-v2" in params.values()
+
+
+@pytest.mark.parametrize("body_config", [True], indirect=True)
+def test_ignored_body_cache_neither_reads_nor_writes(body_config):
+    assert body_config.body_cache is None
+    translator = body_config.translator
+    translator.do_llm_translate = Mock(side_effect=["first", "second"])
+    service = RustTranslatorService(translator, body_config)
+    assert service.request_body("batch", "prompt", {}, False) == ("first", False)
+    service.commit_body("batch", "prompt", "first")
+    assert service.request_body("batch", "prompt", {}, False) == ("second", False)
+    assert cache._TranslationCache.select().count() == 0

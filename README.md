@@ -1,3 +1,9 @@
+## [PDFMathTranslate-next · YK distribution](https://github.com/yankang104/PDFMathTranslate-next)
+
+The local provider-failover build pairs pdf2zh-next 2.10.2+yk.3 with [BabelDOC 0.8.2+yk.1](https://github.com/yankang104/BabelDOC/releases/tag/v0.8.2-yk.1). Install the two wheels from the matching Server bundle together with `python -m pip install <babeldoc-wheel> <pdf2zh-next-wheel>`, replacing the placeholders with their paths.
+
+For source development, `uv sync` builds BabelDOC from this fork’s pinned Git tag and requires the [BabelDOC build toolchain](https://github.com/yankang104/BabelDOC/blob/v0.8.2-yk.1/docs/DEVELOPMENT.md). The badges and PyPI instructions below refer to [upstream PDFMathTranslate-next](https://github.com/PDFMathTranslate-next/PDFMathTranslate-next).
+
 <div align="center">
 
 <img src="./docs/images/banner.png" width="320px"  alt="banner"/>

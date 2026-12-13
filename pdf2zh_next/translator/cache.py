@@ -1,5 +1,5 @@
 import json
-import logging
+from collections.abc import Callable
 from pathlib import Path
 
 from peewee import SQL
@@ -11,7 +11,6 @@ from peewee import TextField
 
 # we don't init the database here
 db = SqliteDatabase(None)
-logger = logging.getLogger(__name__)
 
 
 class _TranslationCache(Model):
@@ -88,15 +87,48 @@ class TranslationCache:
         return result.translation if result else None
 
     def set(self, original_text: str, translation: str):
-        try:
-            _TranslationCache.create(
+        _TranslationCache.create(
+            translate_engine=self.translate_engine,
+            translate_engine_params=self.translate_engine_params,
+            original_text=original_text,
+            translation=translation,
+        )
+
+    def take(self, original_text: str) -> str | None:
+        """Consume a one-use recovery reply, never a validated body cache entry."""
+        with _TranslationCache._meta.database.atomic("IMMEDIATE"):
+            row = _TranslationCache.get_or_none(
                 translate_engine=self.translate_engine,
                 translate_engine_params=self.translate_engine_params,
                 original_text=original_text,
-                translation=translation,
             )
-        except Exception as e:
-            logger.debug(f"Error setting cache: {e}")
+            if row is not None:
+                row.delete_instance()
+                return row.translation
+        return None
+
+
+class BodyTranslationCache:
+    """Hold only responses accepted by BabelDOC's body translation parser."""
+
+    def __init__(self, cache: TranslationCache, params: dict, on_hit: Callable[[], None]):
+        self._on_hit = on_hit
+        self._by_kind = {
+            kind: TranslationCache(
+                cache.translate_engine,
+                {**cache.params, **params, "namespace": "body-v2", "kind": kind},
+            )
+            for kind in ("batch", "llm-single", "plain")
+        }
+
+    def get(self, kind: str, text: str) -> str | None:
+        response = self._by_kind[kind].get(text)
+        if response is not None:
+            self._on_hit()
+        return response
+
+    def set(self, kind: str, text: str, response: str) -> None:
+        self._by_kind[kind].set(text, response)
 
 
 def init_db(remove_exists=False):

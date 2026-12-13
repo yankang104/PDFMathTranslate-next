@@ -1,5 +1,6 @@
 import asyncio
 import inspect
+import json
 import logging
 import logging.handlers
 import multiprocessing
@@ -9,6 +10,7 @@ import queue
 import threading
 import traceback
 from collections.abc import AsyncGenerator
+from functools import cache
 from functools import partial
 from logging.handlers import QueueHandler
 from pathlib import Path
@@ -23,6 +25,8 @@ from babeldoc.main import create_progress_handler
 from rich.logging import RichHandler
 
 from pdf2zh_next.config.model import SettingsModel
+from pdf2zh_next.translator import BaseTranslator
+from pdf2zh_next.translator import QPSRateLimiter
 from pdf2zh_next.translator import get_term_translator
 from pdf2zh_next.translator import get_translator
 from pdf2zh_next.utils import asynchronize
@@ -154,19 +158,26 @@ def _translate_wrapper(
                     exc_info=True,
                 )
 
-        config = create_babeldoc_config(settings, file)
+        config = None
+
+        def check_cancelled():
+            if cancel_event.is_set():
+                raise asyncio.CancelledError
 
         def cancel_recv_thread():
             try:
                 pipe_cancel_message_recv.recv()
                 logger.debug("Cancel signal received in subprocess")
                 cancel_event.set()
-                config.cancel_translation()
+                if config is not None:
+                    config.cancel_translation()
             except Exception as e:
                 logger.error(f"Error in cancel_recv_thread: {e}")
 
         cancel_t = threading.Thread(target=cancel_recv_thread, daemon=True)
         cancel_t.start()
+        config = create_babeldoc_config(settings, file, checkpoint=check_cancelled)
+        check_cancelled()
 
         async def translate_wrapper_async():
             try:
@@ -303,6 +314,8 @@ def _translate_wrapper(
             except Exception as pipe_err:
                 if not cancel_event.is_set():
                     logger.error(f"Failed to send error through pipe: {pipe_err}")
+    except asyncio.CancelledError:
+        logger.debug("Translation cancelled during setup or execution")
     except Exception as e:
         # Capture any errors during setup or initialization
         tb_str = traceback.format_exc()
@@ -529,10 +542,16 @@ def _get_glossaries(settings: SettingsModel) -> list[Glossary] | None:
     return glossaries
 
 
-def create_babeldoc_config(settings: SettingsModel, file: Path) -> BabelDOCConfig:
+@cache
+def _babeldoc_parameters(config_type):
+    # The paired engine introduced body_cache and TranslateResult.quality together.
+    return inspect.signature(config_type).parameters
+
+
+def create_babeldoc_config(settings: SettingsModel, file: Path, *, checkpoint=None) -> BabelDOCConfig:
     if not isinstance(settings, SettingsModel):
         raise ValueError(f"{type(settings)} is not SettingsModel")
-    translator = get_translator(settings)
+    translator = get_translator(settings, checkpoint=checkpoint) if checkpoint else get_translator(settings)
     if translator is None:
         raise ValueError("No translator found")
 
@@ -540,7 +559,7 @@ def create_babeldoc_config(settings: SettingsModel, file: Path) -> BabelDOCConfi
         term_extraction_translator = translator
     elif (
         settings.term_extraction_engine_settings == settings.translate_engine_settings
-        and settings.translation.term_qps in (None, settings.translation.qps)
+        and (settings.basic.llm_failover_file or settings.translation.term_qps in (None, settings.translation.qps))
     ):
         term_extraction_translator = translator
         if recommended_qps := getattr(translator, "pdf2zh_next_recommended_qps", None):
@@ -554,7 +573,7 @@ def create_babeldoc_config(settings: SettingsModel, file: Path) -> BabelDOCConfi
                 f"Updated term pool max workers to {recommended_pool_max_workers}"
             )
     else:
-        term_extraction_translator = get_term_translator(settings)
+        term_extraction_translator = get_term_translator(settings, translator, checkpoint=checkpoint)
 
     # 设置分割策略
     split_strategy = None
@@ -577,9 +596,12 @@ def create_babeldoc_config(settings: SettingsModel, file: Path) -> BabelDOCConfi
     )
 
     # Upstream 0.8.x builds without the native table switch ignore table_model.
-    table_options = {}
-    if "translate_table_text" in inspect.signature(BabelDOCConfig).parameters:
-        table_options["translate_table_text"] = settings.pdf.translate_table_text
+    parameters = _babeldoc_parameters(BabelDOCConfig)
+    engine_options = {}
+    if "body_cache" in parameters:
+        engine_options["body_cache"] = translator.get_body_cache()
+    if "translate_table_text" in parameters:
+        engine_options["translate_table_text"] = settings.pdf.translate_table_text
     else:
         logger.warning("This BabelDOC build cannot control table text translation; using engine defaults.")
 
@@ -611,7 +633,7 @@ def create_babeldoc_config(settings: SettingsModel, file: Path) -> BabelDOCConfi
         skip_clean=settings.pdf.skip_clean,
         # 添加分割策略
         split_strategy=split_strategy,
-        **table_options,
+        **engine_options,
         skip_scanned_detection=settings.pdf.skip_scanned_detection,
         ocr_workaround=settings.pdf.ocr_workaround,
         custom_system_prompt=settings.translation.custom_system_prompt,
@@ -633,6 +655,11 @@ def create_babeldoc_config(settings: SettingsModel, file: Path) -> BabelDOCConfi
         term_extraction_translator=term_extraction_translator,
         term_pool_max_workers=settings.translation.term_pool_max_workers,
     )
+    if settings.basic.llm_failover_file:
+        translator.checkpoint = babeldoc_config.raise_if_cancelled
+    for worker in (translator, term_extraction_translator):
+        if isinstance(worker, BaseTranslator) and isinstance(worker.rate_limiter, QPSRateLimiter):
+            worker.rate_limiter.checkpoint = babeldoc_config.raise_if_cancelled
     return babeldoc_config
 
 
@@ -693,6 +720,16 @@ async def do_translate_async_stream(
 async def do_translate_file_async(
     settings: SettingsModel, ignore_error: bool = False
 ) -> int:
+    input_files = settings.basic.input_files
+    report = None
+    if settings.basic.translation_report is not None:
+        report = Path(settings.basic.translation_report)
+        if len(input_files) != 1:
+            raise ValueError("--translation-report requires exactly one input PDF")
+        if report.suffix.lower() != ".json":
+            raise ValueError("--translation-report requires a separate .json file")
+        if "body_cache" not in _babeldoc_parameters(BabelDOCConfig):
+            raise ValueError("--translation-report requires the paired BabelDOC build")
     rich_pbar_config = BabelDOCConfig(
         translator=None,
         lang_in=None,
@@ -705,7 +742,6 @@ async def do_translate_file_async(
         use_rich_pbar=True,
     )
     progress_context, progress_handler = create_progress_handler(rich_pbar_config)
-    input_files = settings.basic.input_files
     assert len(input_files) >= 1, "At least one input file is required"
     settings.basic.input_files = set()
 
@@ -722,6 +758,9 @@ async def do_translate_file_async(
                         logger.debug(event)
                     if event["type"] == "finish":
                         result = event["translate_result"]
+                        if report is not None and (quality := result.quality) is not None:
+                            with report.open("x", encoding="utf-8") as output:
+                                json.dump(quality, output)
                         logger.info("Translation Result:")
                         logger.info(f"  Original PDF: {result.original_pdf_path}")
                         logger.info(f"  Time Cost: {result.total_seconds:.2f}s")

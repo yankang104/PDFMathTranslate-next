@@ -29,6 +29,7 @@ class SiliconFlowTranslator(BaseTranslator):
             base_url=settings.translate_engine_settings.siliconflow_base_url,
             api_key=settings.translate_engine_settings.siliconflow_api_key,
         )
+        self.set_body_cache_endpoint(str(self.client.base_url))
         self.add_cache_impact_parameters("temperature", self.options["temperature"])
         self.model = settings.translate_engine_settings.siliconflow_model
         self.enable_thinking = (

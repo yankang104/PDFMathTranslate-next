@@ -30,6 +30,7 @@ class AzureTranslator(BaseTranslator):
         self.client = TextTranslationClient(
             endpoint=endpoint, credential=credential, region="chinaeast2"
         )
+        self.set_body_cache_endpoint(endpoint)
 
     @retry(
         retry=retry_if_exception_type(Exception),

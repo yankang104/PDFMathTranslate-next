@@ -22,6 +22,8 @@ env:
 
 jobs:
   get-latest-release:
+    # This workflow publishes to the upstream Docker Hub account. Forks use fork-build.yml.
+    if: github.repository == 'PDFMathTranslate-next/PDFMathTranslate-next'
     name: Get Latest Release Tag
     runs-on: ubuntu-latest
     outputs:
@@ -366,4 +368,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload ${{ needs.get-latest-release.outputs.tag }} ./*.zip --clobber 
+          gh release upload ${{ needs.get-latest-release.outputs.tag }} ./*.zip --clobber

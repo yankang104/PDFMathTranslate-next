@@ -3,9 +3,11 @@ import logging
 import re
 from abc import ABC
 from abc import abstractmethod
+from hashlib import sha256
 
 from pdf2zh_next.config.model import SettingsModel
 from pdf2zh_next.translator.base_rate_limiter import BaseRateLimiter
+from pdf2zh_next.translator.cache import BodyTranslationCache
 from pdf2zh_next.translator.cache import TranslationCache
 
 logger = logging.getLogger(__name__)
@@ -40,6 +42,7 @@ class BaseTranslator(ABC):
         self.lang_in = lang_in
         self.lang_out = lang_out
         self.rate_limiter = rate_limiter
+        self._body_cache_params = {}
 
         self.cache = TranslationCache(
             self.name,
@@ -70,56 +73,50 @@ class BaseTranslator(ABC):
         self.cache.add_params(k, v)
 
     def translate(self, text, ignore_cache=False, rate_limit_params: dict = None):
-        """
-        Translate the text, and the other part should call this method.
-        :param text: text to translate
-        :return: translated text
-        """
-        self.translate_call_count += 1
-        if not (self.ignore_cache or ignore_cache):
-            try:
-                cache = self.cache.get(text)
-                if cache and cache.strip():
-                    self.translate_cache_call_count += 1
-                    return cache
-            except Exception as e:
-                logger.debug(f"try get cache failed, ignore it: {e}")
-        self.rate_limiter.wait(rate_limit_params)
-        translation = self.do_translate(text, rate_limit_params)
-        if text and (not translation or not translation.strip()):
-            raise ValueError(f"{self.name} returned no translation text")
-        if not (self.ignore_cache or ignore_cache):
-            self.cache.set(text, translation)
-        return translation
+        return self._execute(self.do_translate, text, ignore_cache, rate_limit_params)
 
     def llm_translate(self, text, ignore_cache=False, rate_limit_params: dict = None):
-        """
-        Translate the text, and the other part should call this method.
-        :param text: text to translate
-        :return: translated text
-        """
+        return self._execute(self.do_llm_translate, text, ignore_cache, rate_limit_params)
+
+    def set_body_cache_endpoint(self, endpoint: str | None) -> None:
+        # Gateway URLs can include credentials. Keep them out of the database.
+        if endpoint is not None:
+            self._body_cache_params["endpoint_fingerprint"] = sha256(endpoint.encode()).hexdigest()
+
+    def get_body_cache(self) -> BodyTranslationCache | None:
+        if self.ignore_cache:
+            return None
+        return BodyTranslationCache(self.cache, self._body_cache_params, self._record_cache_hit)
+
+    def _record_cache_hit(self):
         self.translate_call_count += 1
-        if not (self.ignore_cache or ignore_cache):
-            try:
-                cache = self.cache.get(text)
-                if cache and cache.strip():
-                    self.translate_cache_call_count += 1
-                    return cache
-            except Exception as e:
-                logger.debug(f"try get cache failed, ignore it: {e}")
-        self.rate_limiter.wait(rate_limit_params)
-        translation = self.do_llm_translate(text, rate_limit_params)
+        self.translate_cache_call_count += 1
+
+    def _execute(self, translate, text, ignore_cache, rate_limit_params):
+        use_cache = not (self.ignore_cache or ignore_cache)
+        if use_cache:
+            cached = self.cache.get(text)
+            if cached and cached.strip():
+                self._record_cache_hit()
+                return cached
+        self.translate_call_count += 1
+        translation = self._dispatch(translate, text, rate_limit_params)
         if text and (not translation or not translation.strip()):
             raise ValueError(f"{self.name} returned no translation text")
-        if not (self.ignore_cache or ignore_cache):
+        if use_cache:
             self.cache.set(text, translation)
         return translation
 
+    def _dispatch(self, translate, text, rate_limit_params):
+        self.rate_limiter.wait(rate_limit_params)
+        return translate(text, rate_limit_params)
+
     def do_llm_translate(self, text, rate_limit_params: dict = None):
-        """
-        Actual translate text, override this method
-        :param text: text to translate
-        :return: translated text
+        """Translate an LLM prompt, or probe support when text is None.
+
+        Supported translators return None for the probe without accessing
+        the model, cache or rate limiter. Unsupported translators raise
+        NotImplementedError, including for the probe.
         """
         raise NotImplementedError
 

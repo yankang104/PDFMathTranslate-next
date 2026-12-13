@@ -31,6 +31,7 @@ class OllamaTranslator(BaseTranslator):
         self.client = ollama.Client(
             host=settings.translate_engine_settings.ollama_host,
         )
+        self.set_body_cache_endpoint(settings.translate_engine_settings.ollama_host)
         self.add_cache_impact_parameters("temperature", self.options["temperature"])
         self.add_cache_impact_parameters("num_predict", self.options["num_predict"])
         self.model = settings.translate_engine_settings.ollama_model

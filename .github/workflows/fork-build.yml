@@ -9,7 +9,7 @@ env:
   REGISTRY: ghcr.io
   REPO_LOWER: ${{ github.repository_owner }}/${{ github.event.repository.name }}
   GHCR_REPO: ghcr.io/${{ github.repository }}
-  WIN_EXE_PYTHON_VERSION: 3.13.3
+  WIN_EXE_PYTHON_VERSION: 3.12.10
 jobs:
   check-repository:
     name: Check if running in main repository
@@ -213,9 +213,8 @@ jobs:
           ./dep_build/venv/Scripts/activate
 
           Write-Host "==== 在 venv 环境中安装项目依赖 ===="
-          uv pip install .
-          uv pip install "BabelDOC[directml]>=0.7.1,<0.8.0"
-          uv run pdf2zh --help
+          uv pip install --no-sources . "BabelDOC[directml] @ https://github.com/yankang104/BabelDOC/releases/download/v0.8.2-yk.1/babeldoc-0.8.2%2Byk.1-cp312-cp312-win_amd64.whl"
+          pdf2zh --help
 
           Write-Host "==== 复制 venv/Lib/site-packages 到 build/ ===="
           Copy-Item -Path "./dep_build/venv/Lib/site-packages" -Destination "./build/site-packages" -Recurse -Force
@@ -290,7 +289,8 @@ jobs:
         shell: pwsh
         run: |
           Write-Host "==== 生成离线资源包 ===="
-          uv run --active babeldoc --generate-offline-assets ./build
+          $env:PYTHONPATH = (Resolve-Path ./build/site-packages).Path
+          python -m babeldoc.main --generate-offline-assets ./build
 
       - name: Delete cache
         shell: pwsh

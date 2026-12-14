@@ -3,6 +3,8 @@ import logging
 from pdf2zh_next.config.model import SettingsModel
 from pdf2zh_next.translator.base_rate_limiter import BaseRateLimiter
 from pdf2zh_next.translator.base_translator import BaseTranslator
+from pdf2zh_next.translator.xinference_response import decoder_cache_params
+from pdf2zh_next.translator.xinference_response import xinference_content
 from tenacity import before_sleep_log
 from tenacity import retry
 from tenacity import retry_if_exception_type
@@ -22,6 +24,7 @@ class XinferenceTranslator(BaseTranslator):
         rate_limiter: BaseRateLimiter,
     ):
         super().__init__(settings, rate_limiter)
+        self.cache.update_params(decoder_cache_params())
         self.options = {
             "temperature": 0,
         }  # 随机采样可能会打断公式标记
@@ -50,10 +53,7 @@ class XinferenceTranslator(BaseTranslator):
                     messages=xf_prompt,
                 )
 
-                response = response["choices"][0]["message"]["content"].replace(
-                    "<end_of_turn>", ""
-                )
-                return response.strip()
+                return xinference_content(response["choices"][0])
             except Exception as e:
                 logger.error(e)
         raise Exception("All models failed")
@@ -81,10 +81,7 @@ class XinferenceTranslator(BaseTranslator):
                     messages=xf_prompt,
                 )
 
-                response = response["choices"][0]["message"]["content"].replace(
-                    "<end_of_turn>", ""
-                )
-                return response.strip()
+                return xinference_content(response["choices"][0])
             except Exception as e:
                 logger.error(e)
         raise Exception("All models failed")

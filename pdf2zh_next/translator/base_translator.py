@@ -25,6 +25,8 @@ class BaseTranslator(ABC):
         self,
         settings: SettingsModel,
         rate_limiter: BaseRateLimiter,
+        *,
+        text_policy=None,
     ):
         """
         translator class initialization
@@ -42,6 +44,7 @@ class BaseTranslator(ABC):
         self.lang_in = lang_in
         self.lang_out = lang_out
         self.rate_limiter = rate_limiter
+        self._text_policy = text_policy
         self._body_cache_params = {}
 
         self.cache = TranslationCache(
@@ -73,7 +76,9 @@ class BaseTranslator(ABC):
         self.cache.add_params(k, v)
 
     def translate(self, text, ignore_cache=False, rate_limit_params: dict = None):
-        return self._execute(self.do_translate, text, ignore_cache, rate_limit_params)
+        return self._execute(
+            self.do_translate, text, ignore_cache, rate_limit_params, self._text_policy
+        )
 
     def llm_translate(self, text, ignore_cache=False, rate_limit_params: dict = None):
         return self._execute(self.do_llm_translate, text, ignore_cache, rate_limit_params)
@@ -92,7 +97,9 @@ class BaseTranslator(ABC):
         self.translate_call_count += 1
         self.translate_cache_call_count += 1
 
-    def _execute(self, translate, text, ignore_cache, rate_limit_params):
+    def _execute(self, translate, text, ignore_cache, rate_limit_params, policy=None):
+        if policy is not None and policy.passthrough(text):
+            return text
         use_cache = not (self.ignore_cache or ignore_cache)
         if use_cache:
             cached = self.cache.get(text)
@@ -100,7 +107,8 @@ class BaseTranslator(ABC):
                 self._record_cache_hit()
                 return cached
         self.translate_call_count += 1
-        translation = self._dispatch(translate, text, rate_limit_params)
+        dispatch = policy.dispatch if policy is not None else self._dispatch
+        translation = dispatch(translate, text, rate_limit_params)
         if text and (not translation or not translation.strip()):
             raise ValueError(f"{self.name} returned no translation text")
         if use_cache:

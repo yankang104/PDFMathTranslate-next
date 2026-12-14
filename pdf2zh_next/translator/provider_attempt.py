@@ -8,11 +8,14 @@ from babeldoc.utils.atomic_integer import AtomicInteger
 
 from pdf2zh_next.config.translate_engine_model import TRANSLATION_ENGINE_METADATA
 from pdf2zh_next.config.translate_engine_model import OpenAISettings
+from pdf2zh_next.config.translate_engine_model import XinferenceSettings
 from pdf2zh_next.translator.base_rate_limiter import BaseRateLimiter
 from pdf2zh_next.translator.base_translator import BaseTranslator
 from pdf2zh_next.translator.translator_impl.openai import OpenAITranslator
 from pdf2zh_next.translator.translator_impl.openai import before_send
 from pdf2zh_next.translator.translator_impl.openai import dispatch_permit
+from pdf2zh_next.translator.xinference_response import decoder_cache_params
+from pdf2zh_next.translator.xinference_response import xinference_content
 
 TOKEN_COUNTERS = (
     "token_count",
@@ -25,6 +28,12 @@ _ENGINES = {
     for m in TRANSLATION_ENGINE_METADATA
     if m.support_llm and m.cli_flag_name != "siliconflowfree"
 }
+
+
+def provider_cache_params(config):
+    if isinstance(config, XinferenceSettings):
+        return decoder_cache_params()
+    return {}
 
 
 def provider_config(entry):
@@ -104,7 +113,7 @@ class _LocalTranslator(BaseTranslator):
             choice = data["choices"][0]
             if choice.get("finish_reason") == "length":
                 raise ValueError("Incomplete response")
-            content = (choice["message"]["content"] or "").replace("<end_of_turn>", "")
+            content = xinference_content(choice)
         return self._remove_cot_content(content or "").strip()
 
     def _record_usage(self, prompt, completion):

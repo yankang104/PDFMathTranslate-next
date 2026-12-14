@@ -834,3 +834,88 @@ def test_resume_is_revalidated_before_cache_commit(pool, monkeypatch):
     assert calls.count(batch) == 1
     second.commit_body("batch", batch, good)
     assert service().request_body("batch", batch, params, False) == (good, True)
+
+
+@pytest.mark.parametrize(
+    "metadata,expected",
+    [
+        ({}, "body <end_of_turn> and <end_of_turn>"),
+        ({"stop_sequence": "<end_of_turn>"}, "body <end_of_turn> and"),
+    ],
+)
+def test_pool_xinference_only_removes_explicit_stop_sequence(pool, metadata, expected):
+    def serve(_request):
+        choice = {
+            "message": {"content": "body <end_of_turn> and <end_of_turn>"},
+            "finish_reason": "stop",
+            **metadata,
+        }
+        return httpx.Response(200, json={"choices": [choice]})
+
+    local = {
+        "engine": "xinference",
+        "detail": {"xinference_host": "http://local.invalid"},
+    }
+    translator = pool([local, candidate("backup")], serve)
+    assert translator.llm_translate("body", True) == expected
+
+
+@pytest.mark.parametrize("with_xinference", [True, False])
+def test_pool_decoder_change_scopes_plain_body_and_recovery_cache(
+    pool, with_xinference
+):
+    from hashlib import sha256
+
+    from pdf2zh_next.translator.cache import BodyTranslationCache
+    from pdf2zh_next.translator.cache import TranslationCache
+
+    local = {
+        "engine": "xinference",
+        "detail": {"xinference_host": "http://local.invalid"},
+    }
+    providers = [candidate("first"), local if with_xinference else candidate("second")]
+    batch = '## Here is the input:\n[{"id":0,"input":"test"}]'
+    previous = '[{"id":0,"output":"body"}]'
+    current = '[{"id":0,"output":"body <end_of_turn>"}]'
+
+    def serve(request):
+        text = json.loads(request.content)["messages"][-1]["content"]
+        return reply(current if text == batch else "body <end_of_turn>")
+
+    translator = pool(providers, serve)
+    # Recreate the on-disk identity from before response decoding was versioned.
+    identity = [
+        (
+            item["engine"],
+            {
+                k: v
+                for k, v in item["detail"].items()
+                if not k.endswith(("_key", "_timeout"))
+            },
+        )
+        for item in providers
+    ]
+    fingerprint = sha256(
+        json.dumps([identity, translator.prompt("")], sort_keys=True).encode()
+    ).hexdigest()
+    old_params = {
+        "lang_in": translator.lang_in,
+        "lang_out": translator.lang_out,
+        "pool": fingerprint,
+    }
+    old = TranslationCache("llm-pool-v1", old_params)
+    old.set("source", "body")
+    BodyTranslationCache(old, {}, lambda: None).set("batch", batch, previous)
+    recovery = TranslationCache("pool-recovery-v1", old_params)
+    key = sha256(batch.encode()).hexdigest()
+    recovery.set(key, previous)
+    assert translator.get_body_cache().get("batch", batch) == (
+        None if with_xinference else previous
+    )
+    assert translator.translate("source") == (
+        "body <end_of_turn>" if with_xinference else "body"
+    )
+    assert translator.llm_translate(batch, True, {"request_json_mode": True}) == (
+        current if with_xinference else previous
+    )
+    assert recovery.get(key) == (previous if with_xinference else None)

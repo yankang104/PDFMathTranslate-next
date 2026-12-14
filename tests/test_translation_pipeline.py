@@ -194,7 +194,9 @@ def test_xinference_probe_is_local():
         translator = XinferenceTranslator(settings, limiter)
     client = client_class.return_value
     chat = client.get_model.return_value.chat
-    chat.return_value = {"choices": [{"message": {"content": " 译文<end_of_turn>"}}]}
+    chat.return_value = {"choices": [{
+        "message": {"content": " 译文<end_of_turn>"}, "stop_sequence": "<end_of_turn>",
+    }]}
 
     with patch.object(translator, "cache") as cache_spy:
         assert translator.do_llm_translate(None) is None
@@ -208,6 +210,27 @@ def test_xinference_probe_is_local():
     chat.assert_called_once_with(
         generate_config={"temperature": 0}, messages=[{"role": "user", "content": "source"}],
     )
+
+
+def test_ordinary_adapter_preserves_whitespace_dispatch_counts_and_cancellation():
+    sent = []
+
+    class OfflineTranslator(BaseTranslator):
+        def do_translate(self, text, rate_limit_params=None):
+            sent.append(text)
+            return "translated"
+
+    limiter = Mock()
+    translator = OfflineTranslator(SettingsModel(translate_engine_settings=None), limiter)
+    source = " \t\n"
+    assert translator.translate(source, ignore_cache=True) == "translated"
+    assert translator.translate_call_count == 1
+    limiter.wait.side_effect = asyncio.CancelledError
+    with pytest.raises(asyncio.CancelledError):
+        translator.translate(source, ignore_cache=True)
+    assert translator.translate_call_count == 2
+    assert limiter.wait.call_count == 2
+    assert sent == [source]
 
 
 def test_ordinary_adapter_takes_one_permit_before_dispatch():

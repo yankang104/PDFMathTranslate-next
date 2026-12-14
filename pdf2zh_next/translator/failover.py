@@ -16,6 +16,7 @@ from pdf2zh_next.translator.base_translator import BaseTranslator
 from pdf2zh_next.translator.cache import TranslationCache
 from pdf2zh_next.translator.provider_attempt import TOKEN_COUNTERS
 from pdf2zh_next.translator.provider_attempt import create_provider_attempt
+from pdf2zh_next.translator.provider_attempt import provider_cache_params
 from pdf2zh_next.translator.provider_attempt import provider_config
 from pdf2zh_next.translator.rate_limiter.qps_rate_limiter import RequestWindow
 from pdf2zh_next.translator.rate_limiter.qps_rate_limiter import quota_key
@@ -198,6 +199,8 @@ class FailoverTranslator(BaseTranslator):
             json.dumps([identity, self.prompt("")], sort_keys=True).encode()
         ).hexdigest()
         self.add_cache_impact_parameters("pool", fingerprint)
+        for config in self._configs:
+            self.cache.update_params(provider_cache_params(config))
         # BabelDOC commits validated body responses at the end of the stage.
         # Keep interrupted work separate so replays always take the parser path.
         self._recovery = TranslationCache("pool-recovery-v1", self.cache.params)

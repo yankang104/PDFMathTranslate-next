@@ -1,5 +1,7 @@
+import asyncio
 import html
 import json
+import threading
 import time
 from unittest.mock import Mock
 from unittest.mock import patch
@@ -174,6 +176,140 @@ def test_xinference_only_removes_explicit_stop_sequence(method, metadata, expect
         ]
     }
     assert getattr(translator, method)("source", ignore_cache=True) == expected
+
+
+@pytest.fixture
+def xinference_pair(web_service):
+    requested, _, _ = web_service
+    settings = SettingsModel(
+        translate_engine_settings=XinferenceSettings(
+            xinference_host="http://offline.invalid", xinference_model="first;backup"
+        )
+    )
+    with patch("pdf2zh_next.translator.translator_impl.xinference.Client") as client:
+        translator = XinferenceTranslator(settings, QPSRateLimiter(4, RequestWindow(2)))
+    models = {"first": Mock(), "backup": Mock()}
+
+    def get_model(name):
+        requested.append((name, time.monotonic()))
+        return models[name]
+
+    client.return_value.get_model.side_effect = get_model
+    models["backup"].chat.return_value = {
+        "choices": [{"message": {"content": "backup ok"}}]
+    }
+    return translator, models, requested
+
+
+@pytest.mark.parametrize("method", ["translate", "llm_translate"])
+@pytest.mark.parametrize("empty", [None, "  \n", "<end_of_turn>  "])
+def test_xinference_empty_choice_tries_backup_and_caches_its_reply(
+    xinference_pair, method, empty
+):
+    translator, models, requested = xinference_pair
+    models["first"].chat.return_value = {
+        "choices": [{"message": {"content": empty}, "stop_sequence": "<end_of_turn>"}]
+    }
+    assert translator.do_llm_translate(None) is None
+    assert requested == []
+    translate = getattr(translator, method)
+    assert translate("source") == "backup ok"
+    assert translate("source") == "backup ok"
+    assert requested == [("first", 0), ("backup", 0.25)]
+
+
+@pytest.mark.parametrize("method", ["translate", "llm_translate"])
+def test_xinference_all_empty_replies_fail_without_caching(xinference_pair, method):
+    translator, models, requested = xinference_pair
+    for model in models.values():
+        model.chat.return_value = {"choices": [{"message": {"content": None}}]}
+    with pytest.raises(Exception, match="All models failed"):
+        getattr(translator, method)("source", rate_limit_params={"author_timeout": 0.6})
+    assert requested == [("first", 0), ("backup", 0.25)]
+    assert translator.cache.get("source") is None
+
+
+@pytest.mark.parametrize("method", ["translate", "llm_translate"])
+def test_xinference_cancellation_during_first_chat_stops_fallback(xinference_pair, method):
+    translator, models, requested = xinference_pair
+    cancelled = threading.Event()
+
+    def checkpoint():
+        if cancelled.is_set():
+            raise asyncio.CancelledError
+
+    def cancel(**_kwargs):
+        cancelled.set()
+        return {"choices": [{"message": {"content": None}}]}
+
+    translator.rate_limiter.checkpoint = checkpoint
+    models["first"].chat.side_effect = cancel
+    with pytest.raises(asyncio.CancelledError):
+        getattr(translator, method)("source")
+    assert requested == [("first", 0)]
+    assert translator.cache.get("source") is None
+
+
+@pytest.mark.parametrize("method", ["translate", "llm_translate"])
+def test_xinference_fallback_respects_remaining_author_time(xinference_pair, method):
+    translator, models, requested = xinference_pair
+
+    def slow_empty_reply(**_kwargs):
+        time.sleep(0.3)
+        return {"choices": [{"message": {"content": None}}]}
+
+    models["first"].chat.side_effect = slow_empty_reply
+    with pytest.raises(TimeoutError):
+        getattr(translator, method)("source", rate_limit_params={"author_timeout": 0.2})
+    assert requested == [("first", 0)]
+    assert translator.cache.get("source") is None
+
+
+@pytest.mark.parametrize("method", ["translate", "llm_translate"])
+@pytest.mark.parametrize("error", [asyncio.CancelledError, TimeoutError])
+@pytest.mark.parametrize(
+    "phase", ["lookup", "lookup_error", "chat", "chat_error", "empty"]
+)
+def test_xinference_stops_during_backup_request(xinference_pair, method, error, phase):
+    translator, models, requested = xinference_pair
+    models["first"].chat.return_value = {"choices": [{"message": {"content": None}}]}
+    cancelled = threading.Event()
+
+    def checkpoint():
+        if cancelled.is_set():
+            raise asyncio.CancelledError
+
+    def stop():
+        if error is TimeoutError:
+            time.sleep(0.7)
+        else:
+            cancelled.set()
+
+    lookup = translator.client.get_model.side_effect
+
+    def get_model(name):
+        model = lookup(name)
+        if name == "backup" and phase in ("lookup", "lookup_error"):
+            stop()
+            if phase == "lookup_error":
+                raise RuntimeError("model lookup failed")
+        return model
+
+    def chat(**_kwargs):
+        stop()
+        if phase == "chat_error":
+            raise RuntimeError("model chat failed")
+        content = None if phase == "empty" else "late reply"
+        return {"choices": [{"message": {"content": content}}]}
+
+    translator.rate_limiter.checkpoint = checkpoint
+    translator.client.get_model.side_effect = get_model
+    models["backup"].chat.side_effect = chat
+    with pytest.raises(error):
+        getattr(translator, method)("source", rate_limit_params={"author_timeout": 0.6})
+    assert requested == [("first", 0), ("backup", 0.25)]
+    assert models["backup"].chat.call_count == (0 if phase.startswith("lookup") else 1)
+    assert translator.cache.get("source") is None
 
 
 def test_previous_single_request_cache_cannot_mask_full_translation(service):

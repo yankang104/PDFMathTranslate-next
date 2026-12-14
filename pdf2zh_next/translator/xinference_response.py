@@ -11,4 +11,7 @@ def xinference_content(choice: dict) -> str:
     stop_sequence = choice.get("stop_sequence")
     if stop_sequence:
         content = content.rstrip().removesuffix(stop_sequence)
-    return content.strip()
+    content = content.strip()
+    if not content:
+        raise ValueError("Xinference returned no translation text")
+    return content

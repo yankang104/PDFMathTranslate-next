@@ -1,8 +1,8 @@
 # PDFMathTranslate-next (YK)
 
-接收 YK Server 提交的翻译任务，调用用户选择的模型服务，再由 BabelDOC 排版并生成 PDF。此版检查长文本译文是否完整，改进服务切换时的任务取消和 Xinference 空响应处理。配置自定义服务时，请按服务商说明选择协议并填写模型名和 API 地址。
+接收 YK Server 提交的翻译任务，调用用户选择的模型服务，并与 BabelDOC 配合校验和排版。批量翻译时，已确认对应关系且通过校验的译文可以先排版，漏译的段落另行补译。配置自定义服务时，请按服务商说明选择协议并填写模型名和 API 地址。
 
-[下载 Zotero PDF2zh (YK)](https://github.com/yankang104/zotero-pdf2zh/releases/latest) · [安装与升级](https://github.com/yankang104/zotero-pdf2zh/blob/main/docs/zh/guide/installation.md) · [引擎发布包](https://github.com/yankang104/PDFMathTranslate-next/releases/tag/v2.10.2-yk.4) · [反馈问题](https://github.com/yankang104/zotero-pdf2zh/issues)
+[下载 Zotero PDF2zh (YK)](https://github.com/yankang104/zotero-pdf2zh/releases/latest) · [安装与升级](https://github.com/yankang104/zotero-pdf2zh/blob/main/docs/zh/guide/installation.md) · [引擎发布包](https://github.com/yankang104/PDFMathTranslate-next/releases/tag/v2.10.2-yk.5) · [反馈问题](https://github.com/yankang104/zotero-pdf2zh/issues)
 
 ![YK 插件的模型配置页，使用示例数据渲染。请替换为自己的接口地址和模型名。](docs/images/yk-model.png)
 
@@ -16,12 +16,12 @@ Windows x64 用户只需下载同一份 [YK 正式发布](https://github.com/yan
 2. 完整解压 `server.zip`，双击 `server/Start-Server-Windows.cmd`，等待「翻译环境已就绪」。翻译期间保持窗口开启。
 3. 在 Zotero 中右键原文 PDF，选择双语对照或单语翻译。译文会保存到同一条目下。
 
-YK Server 4.2.8 首次启动会按依赖清单自动下载 Python、下列引擎及依赖、字体和版面模型，以后复用。在线翻译会将待译内容发给所选服务商。
+YK Server 4.2.9 首次启动会按依赖清单自动下载 Python、下列引擎及依赖、字体和版面模型，以后复用。在线翻译会将待译内容发给所选服务商。
 
 | 组件 | 配套版本 | 负责的工作 |
 | --- | --- | --- |
-| [PDFMathTranslate-next](https://github.com/yankang104/PDFMathTranslate-next/releases/tag/v2.10.2-yk.4) | `2.10.2+yk.4` | 模型接口、翻译请求和完整性检查 |
-| [BabelDOC](https://github.com/yankang104/BabelDOC/releases/tag/v0.8.2-yk.2) | `0.8.2+yk.2` | PDF 解析、字体、排版和输出 |
+| [PDFMathTranslate-next](https://github.com/yankang104/PDFMathTranslate-next/releases/tag/v2.10.2-yk.5) | `2.10.2+yk.5` | 模型接口、翻译请求和完整性检查 |
+| [BabelDOC](https://github.com/yankang104/BabelDOC/releases/tag/v0.8.2-yk.3) | `0.8.2+yk.3` | PDF 解析、字体、排版和输出 |
 
 ## 开发与验证
 

@@ -277,9 +277,9 @@ def test_body_cache_hit_counts_one_logical_call_without_a_permit(body_config):
     reply = SimpleNamespace(message=SimpleNamespace(content="你好"), finish_reason="stop")
     translator.client.chat.completions.create = Mock(return_value=SimpleNamespace(choices=[reply]))
     service = RustTranslatorService(translator, body_config)
-    assert service.request_body("plain", "hello", {}, False) == ("你好", False)
+    assert service.request_body("plain", "hello", {}) == ("你好", False)
     service.commit_body("plain", "hello", "你好")
-    assert service.request_body("plain", "hello", {}, False) == ("你好", True)
+    assert service.request_body("plain", "hello", {}) == ("你好", True)
     assert translator.translate_call_count - calls_before == 2
     assert translator.translate_cache_call_count == 1
     translator.rate_limiter.wait.assert_called_once_with({})
@@ -349,11 +349,11 @@ def test_body_cache_commits_only_accepted_replies(body_config, monkeypatch):
     translator.rate_limiter = Mock()
     service = RustTranslatorService(translator, body_config)
     body = body_config.body_cache
-    assert service.request_body("batch", "prompt", {}, False) == ("bad json", False)
+    assert service.request_body("batch", "prompt", {}) == ("bad json", False)
     assert body.get("batch", "prompt") is None
-    assert service.request_body("batch", "prompt", {}, False) == (valid, False)
+    assert service.request_body("batch", "prompt", {}) == (valid, False)
     service.commit_body("batch", "prompt", valid)
-    assert service.request_body("batch", "prompt", {}, False) == (valid, True)
+    assert service.request_body("batch", "prompt", {}) == (valid, True)
     assert translator.http_request_count.value == translator.rate_limiter.wait.call_count == 2
     assert translator.cache.get("prompt") == "legacy reply"
     assert body.get("batch", "other prompt") is None
@@ -376,7 +376,7 @@ def test_ignored_body_cache_neither_reads_nor_writes(body_config):
     translator = body_config.translator
     translator.do_llm_translate = Mock(side_effect=["first", "second"])
     service = RustTranslatorService(translator, body_config)
-    assert service.request_body("batch", "prompt", {}, False) == ("first", False)
+    assert service.request_body("batch", "prompt", {}) == ("first", False)
     service.commit_body("batch", "prompt", "first")
-    assert service.request_body("batch", "prompt", {}, False) == ("second", False)
+    assert service.request_body("batch", "prompt", {}) == ("second", False)
     assert cache._TranslationCache.select().count() == 0

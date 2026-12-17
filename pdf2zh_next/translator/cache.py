@@ -1,5 +1,7 @@
 import json
+import threading
 from collections.abc import Callable
+from functools import lru_cache
 from pathlib import Path
 
 from peewee import SQL
@@ -13,6 +15,7 @@ from pdf2zh_next.pool_runtime import job_directory
 
 # we don't init the database here
 db = SqliteDatabase(None)
+_init_lock = threading.Lock()
 
 
 class _TranslationCache(Model):
@@ -55,6 +58,13 @@ class TranslationCache:
         assert len(translate_engine) < 20, (
             "current cache require translate engine name less than 20 characters"
         )
+        # Do not publish a connection before its table exists. Each cache
+        # instance keeps its own model even when a later job changes scope.
+        with _init_lock:
+            if _TranslationCache._meta.database is not db:
+                self._model = _TranslationCache  # Explicit database binding.
+            else:
+                self._model = _cache_model(job_directory())
         self.translate_engine = translate_engine
         self.replace_params(translate_engine_params)
 
@@ -81,7 +91,7 @@ class TranslationCache:
     # Since peewee and the underlying sqlite are thread-safe,
     # get and set operations don't need locks.
     def get(self, original_text: str) -> str | None:
-        result = _TranslationCache.get_or_none(
+        result = self._model.get_or_none(
             translate_engine=self.translate_engine,
             translate_engine_params=self.translate_engine_params,
             original_text=original_text,
@@ -89,7 +99,7 @@ class TranslationCache:
         return result.translation if result else None
 
     def set(self, original_text: str, translation: str):
-        _TranslationCache.create(
+        self._model.create(
             translate_engine=self.translate_engine,
             translate_engine_params=self.translate_engine_params,
             original_text=original_text,
@@ -98,8 +108,8 @@ class TranslationCache:
 
     def take(self, original_text: str) -> str | None:
         """Consume a one-use recovery reply, never a validated body cache entry."""
-        with _TranslationCache._meta.database.atomic("IMMEDIATE"):
-            row = _TranslationCache.get_or_none(
+        with self._model._meta.database.atomic("IMMEDIATE"):
+            row = self._model.get_or_none(
                 translate_engine=self.translate_engine,
                 translate_engine_params=self.translate_engine_params,
                 original_text=original_text,
@@ -133,20 +143,36 @@ class BodyTranslationCache:
         self._by_kind[kind].set(text, response)
 
 
+@lru_cache(maxsize=1)
+def _cache_model(directory: Path | None):
+    if directory is None:
+        if not db.database:
+            init_db()
+        return _TranslationCache
+
+    directory.mkdir(parents=True, exist_ok=True)
+    private_db = SqliteDatabase(str(directory / "cache.v1.db"), pragmas=_PRAGMAS)
+
+    class JobCache(_TranslationCache):
+        class Meta:
+            database = private_db
+            table_name = _TranslationCache._meta.table_name
+            constraints = _TranslationCache._meta.constraints
+
+    private_db.create_tables([JobCache], safe=True)
+    return JobCache
+
+
+_PRAGMAS = {"journal_mode": "wal", "busy_timeout": 1000}
+
+
 def init_db(remove_exists=False):
-    cache_folder = job_directory() or Path.home() / ".cache" / "pdf2zh_next"
+    cache_folder = Path.home() / ".cache" / "pdf2zh_next"
     cache_folder.mkdir(parents=True, exist_ok=True)
-    # The current version does not support database migration, so add the version number to the file name.
     cache_db_path = cache_folder / "cache.v1.db"
     if remove_exists and cache_db_path.exists():
         cache_db_path.unlink()
-    db.init(
-        str(cache_db_path),
-        pragmas={
-            "journal_mode": "wal",
-            "busy_timeout": 1000,
-        },
-    )
+    db.init(str(cache_db_path), pragmas=_PRAGMAS)
     db.create_tables([_TranslationCache], safe=True)
 
 
@@ -181,6 +207,3 @@ def clean_test_db(test_db):
     shm_path = Path(str(db_path) + "-shm")
     if shm_path.exists():
         shm_path.unlink()
-
-
-init_db()

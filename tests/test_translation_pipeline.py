@@ -24,47 +24,116 @@ from pdf2zh_next.translator.translator_impl.xinference import XinferenceTranslat
 from peewee import SqliteDatabase
 
 
-def test_pool_runs_in_its_isolated_worker_and_loads_layout_only_during_prediction(tmp_path, monkeypatch):
-    import os
+def test_managed_layout_reuses_model_outside_permit_and_closes(tmp_path, monkeypatch):
     import weakref
+    from contextlib import contextmanager
+    from babeldoc.rust_layout_service import LayoutService
+    from pdf2zh_next import pool_runtime
 
-    source = tmp_path / 'paper.pdf'
-    source.touch()
-    monkeypatch.setenv('ZOTERO_PDF2ZH_JOB_DIR', str(tmp_path))
-    settings = SettingsModel(translate_engine_settings=OpenAISettings(openai_api_key='offline'))
-    settings.translation.output = str(tmp_path)
-    monkeypatch.setattr(OpenAITranslator, 'do_translate', lambda *_: '你好')
+    monkeypatch.setattr(pool_runtime, '_job_dir', tmp_path, raising=False)
+    calls = []
     loaded = []
 
     class Model:
         def __init__(self):
+            calls.append('load')
             loaded.append(weakref.ref(self))
 
         def handle_document(self, pages, *_):
-            for page in pages:
-                yield page, 'box'
+            calls.append('predict')
+            yield from ()
+
+    @contextmanager
+    def permit(checkpoint):
+        calls.append('lock')
+        yield
+        calls.append('unlock')
 
     monkeypatch.setattr(DocLayoutModel, 'load_available', staticmethod(Model))
+    monkeypatch.setattr(OpenAITranslator, 'do_translate', lambda *_: '你好')
+    settings = SettingsModel(translate_engine_settings=OpenAISettings(openai_api_key='offline'))
+    settings.translation.output = str(tmp_path)
+    settings.validate_settings()
+    config = high_level.create_babeldoc_config(settings, tmp_path / 'paper.pdf')
+    assert config.layout_permit is pool_runtime.layout_permit
+    config.layout_permit = permit
+    try:
+        for _ in range(2):
+            service = LayoutService(config, None)
+            service.flag = SimpleNamespace(checkpoint=lambda: calls.append('check'))
+            service.begin([])
+            assert service.next_page() is None
+            service.close()
+        assert calls[0] == 'check'
+        assert [v for v in calls if v != 'check'] == ['load', 'lock', 'predict', 'unlock', 'lock', 'predict', 'unlock']
+        assert loaded[0]() is not None
+    finally:
+        config.translator.client.close()
+        config.doc_layout_model.close()
+        config.cleanup_temp_files()
+    assert loaded[0]() is None
 
-    async def translate(translation_config):
-        try:
-            assert not loaded
-            model = translation_config.doc_layout_model
-            assert list(model.handle_document([1], None, None, None)) == [(1, 'box')]
-            assert len(loaded) == 1 and loaded[0]() is None
-            assert list(model.handle_document([2], None, None, None)) == [(2, 'box')]
-            yield {'type': 'finish', 'pid': os.getpid()}
-        finally:
-            translation_config.translator.client.close()
-            translation_config.cleanup_temp_files()
+
+def _silent_worker(*args):
+    import time
+    time.sleep(90)
+
+
+def _crashing_worker(*args):
+    import os
+    os._exit(23)
+
+
+@pytest.mark.parametrize('worker', [_silent_worker, _crashing_worker])
+def test_supervisor_reaps_stalled_and_crashed_workers(tmp_path, monkeypatch, worker):
+    import multiprocessing
+    from pdf2zh_next import pool_runtime
+    monkeypatch.setattr(pool_runtime, '_job_dir', tmp_path)
+    monkeypatch.setattr(high_level, '_translate_wrapper', worker)
+    monkeypatch.delenv('ZOTERO_PDF2ZH_LAYOUT_LOCK', raising=False)
+    original = high_level.asynchronize.AsyncCallback
+    callbacks = []
+
+    def shorter_wait(timeout):
+        callbacks.append(timeout)
+        return original(timeout=.2 if worker is _silent_worker else 30)
+
+    monkeypatch.setattr(high_level.asynchronize, 'AsyncCallback', shorter_wait)
+    before = set(multiprocessing.active_children())
 
     async def collect():
-        return [event async for event in high_level.do_translate_async_stream(settings, source)]
+        async for event in high_level._translate_in_subprocess(None, tmp_path / 'paper.pdf'):
+            pytest.fail(f'unexpected progress {event}')
 
-    monkeypatch.setattr(high_level, 'babeldoc_translate', translate)
-    monkeypatch.setattr(high_level, '_translate_in_subprocess', lambda *_: pytest.fail('nested PDF process'))
-    assert asyncio.run(collect()) == [{'type': 'finish', 'pid': os.getpid()}]
-    assert len(loaded) == 2 and not settings.basic.debug
+    if worker is _silent_worker:
+        with pytest.raises(high_level.SubprocessError, match='30 minutes'):
+            asyncio.run(collect())
+    else:
+        with pytest.raises((high_level.IPCError, high_level.SubprocessCrashError)):
+            asyncio.run(collect())
+    assert callbacks == [1800]
+    assert not (set(multiprocessing.active_children()) - before)
+
+
+def test_pool_uses_supervised_worker_and_reports_missing_engine(tmp_path, monkeypatch):
+    from pdf2zh_next import pool_runtime
+    monkeypatch.setattr(pool_runtime, '_job_dir', tmp_path, raising=False)
+    source = tmp_path / 'paper.pdf'
+    source.touch()
+    settings = SettingsModel(translate_engine_settings=OpenAISettings(openai_api_key='offline'))
+    settings.basic.debug = True
+    async def worker(*args):
+        yield {'type': 'finish', 'worker': True}
+    monkeypatch.setattr(high_level, '_translate_in_subprocess', worker)
+    monkeypatch.setattr(high_level, 'create_babeldoc_config', lambda *_: pytest.fail('unsupervised pool'))
+    async def collect():
+        return [e async for e in high_level.do_translate_async_stream(settings, source)]
+    assert asyncio.run(collect()) == [{'type': 'finish', 'worker': True}]
+    monkeypatch.setattr(high_level, '_babeldoc_parameters', lambda _: {'body_cache': None})
+    async def first():
+        return await anext(high_level.do_translate_async_stream(settings, source))
+    error = asyncio.run(first())
+    assert error['type'] == 'error' and 'BabelDOC' in error['error']
 
 
 @pytest.mark.parametrize(
@@ -430,7 +499,8 @@ def test_only_body_batches_are_marked_for_pool_dispatch(body_config, monkeypatch
     def reply(**options):
         observed.append(options.get('extra_headers', {}))
         return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content='译文'), finish_reason='stop')])
-    monkeypatch.setenv('ZOTERO_PDF2ZH_JOB_DIR', 'private')
+    from pdf2zh_next import pool_runtime
+    monkeypatch.setattr(pool_runtime, '_job_dir', 'private', raising=False)
     monkeypatch.setattr(body_config.translator.client.chat.completions, 'create', reply)
     service = RustTranslatorService(body_config.translator, body_config)
     params = {'request_json_mode': True}

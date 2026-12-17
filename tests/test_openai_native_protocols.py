@@ -283,6 +283,36 @@ class TestOpenAINativeProtocols(unittest.TestCase):
         self.addCleanup(translator.client.close)
         return translator, requests
 
+    def test_pool_protocols_mark_only_body_batches_and_ignore_ambient_proxies(self):
+        with in_memory_translation_cache(), patch(
+            'pdf2zh_next.translator.translator_impl.openai.job_directory', return_value=Path('job')
+        ):
+            for protocol in ('openai-compatible', 'openai-responses', 'anthropic-messages'):
+                with self.subTest(protocol=protocol):
+                    translator, requests = self.create_translator(protocol)
+                    transport = translator.client if protocol == 'anthropic-messages' else translator.client._client
+                    self.assertFalse(transport.trust_env)
+                    messages = [{'role': 'user', 'content': 'test'}]
+                    translator._send(messages, {'body_batch': True})
+                    translator._send(messages, {})
+                    self.assertEqual(requests[0].headers['X-PDF2zh-Batch'], '1')
+                    self.assertNotIn('X-PDF2zh-Batch', requests[1].headers)
+                    self.assertNotIn('extra_headers', json.loads(requests[0].content))
+
+    def test_pool_forwards_actual_read_timeout_after_dispatch_wait(self):
+        with in_memory_translation_cache(), patch(
+            'pdf2zh_next.translator.translator_impl.openai.job_directory', return_value=Path('job')
+        ):
+            translator, requests = self.create_translator('openai-compatible')
+            messages = [{'role': 'user', 'content': 'test'}]
+            translator.request_once(messages, {'author_timeout': 8}, permit=lambda: 1.25)
+            self.assertEqual(requests[0].extensions['timeout']['read'], 1.25)
+            self.assertEqual(requests[0].headers['X-PDF2zh-Read-Timeout'], '1.25')
+        with in_memory_translation_cache():
+            translator, requests = self.create_translator('openai-compatible')
+            translator.request_once(messages, {'author_timeout': 8}, permit=lambda: 1.25)
+            self.assertNotIn('X-PDF2zh-Read-Timeout', requests[0].headers)
+
     def test_compatible_protocol_is_a_cli_option(self):
         parser, _ = build_args_parser()
         args, unknown = parser.parse_known_args(

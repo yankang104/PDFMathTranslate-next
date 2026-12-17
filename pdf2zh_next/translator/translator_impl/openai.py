@@ -46,6 +46,11 @@ def before_send(request):
             timeouts = request.extensions['timeout']
             for name, value in timeouts.items():
                 timeouts[name] = min(value, remaining) if value is not None else remaining
+    if job_directory() is not None:
+        # The SDK may have populated its timeout header before the permit wait.
+        read_timeout = request.extensions.get('timeout', {}).get('read')
+        if read_timeout is not None:
+            request.headers['X-PDF2zh-Read-Timeout'] = str(read_timeout)
 
 
 _REQUEST_LIMIT = re.compile(
@@ -153,6 +158,7 @@ class OpenAITranslator(BaseTranslator):
         elif self.api_protocol == ANTHROPIC_MESSAGES_PROTOCOL:
             self.client = httpx.Client(
                 base_url=base_url,
+                trust_env=job_directory() is None,
                 params=query,
                 event_hooks=hooks,
                 headers={
@@ -293,6 +299,8 @@ class OpenAITranslator(BaseTranslator):
 
     def _send(self, messages, rate_limit_params) -> str:
         options = self.options.copy()
+        if job_directory() is not None and (rate_limit_params or {}).get("body_batch"):
+            options["extra_headers"] = {"X-PDF2zh-Batch": "1"}
         if rate_limit_params and (deadline := rate_limit_params.get("author_timeout")):
             options["timeout"] = min(float(self.timeout or deadline), deadline)
         json_mode = (
@@ -342,8 +350,6 @@ class OpenAITranslator(BaseTranslator):
         else:
             if json_mode:
                 options["response_format"] = {"type": "json_object"}
-            if job_directory() is not None and (rate_limit_params or {}).get("body_batch"):
-                options["extra_headers"] = {"X-PDF2zh-Batch": "1"}
             response = self.client.chat.completions.create(
                 model=self.model, messages=messages, **options
             )
@@ -378,6 +384,8 @@ class OpenAITranslator(BaseTranslator):
             options["system"] = "\n\n".join(system)
 
         transport = {"timeout": options.pop("timeout")} if "timeout" in options else {}
+        if "extra_headers" in options:
+            transport["headers"] = options.pop("extra_headers")
         response = self.client.post(
             "messages",
             **transport,

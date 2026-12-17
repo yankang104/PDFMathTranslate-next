@@ -6,6 +6,7 @@ import logging.handlers
 import multiprocessing
 import multiprocessing.connection
 import multiprocessing.queues
+import os
 import queue
 import threading
 import traceback
@@ -24,8 +25,12 @@ from babeldoc.glossary import Glossary
 from babeldoc.main import create_progress_handler
 from rich.logging import RichHandler
 
+from pdf2zh_next import prepared_worker
 from pdf2zh_next.config.model import SettingsModel
-from pdf2zh_next.pool_runtime import PoolLayoutModel, job_directory, layout_permit
+from pdf2zh_next.pool_runtime import PoolLayoutModel
+from pdf2zh_next.pool_runtime import job_directory
+from pdf2zh_next.pool_runtime import layout_permit
+from pdf2zh_next.pool_runtime import set_worker_directory
 from pdf2zh_next.translator import BaseTranslator
 from pdf2zh_next.translator import QPSRateLimiter
 from pdf2zh_next.translator import get_term_translator
@@ -120,7 +125,10 @@ def _translate_wrapper(
     pipe_progress_send: multiprocessing.connection.Connection,
     pipe_cancel_message_recv: multiprocessing.connection.Connection,
     logger_queue: multiprocessing.Queue,
+    private_dir=None,
 ):
+    set_worker_directory(private_dir)
+    config = None
     logger = logging.getLogger(__name__)
     cancel_event = threading.Event()
     try:
@@ -146,7 +154,6 @@ def _translate_wrapper(
             try:
                 import joblib.externals.loky.backend.context as _loky_ctx
                 if _loky_ctx.physical_cores_cache is None:
-                    import os
                     _loky_ctx.physical_cores_cache = os.cpu_count()
                     logger.info(
                         "Pre-filled loky physical_cores_cache=%d to prevent "
@@ -158,8 +165,6 @@ def _translate_wrapper(
                     "Failed to pre-fill loky physical_cores_cache",
                     exc_info=True,
                 )
-
-        config = None
 
         def check_cancelled():
             if cancel_event.is_set():
@@ -177,6 +182,13 @@ def _translate_wrapper(
 
         cancel_t = threading.Thread(target=cancel_recv_thread, daemon=True)
         cancel_t.start()
+        if os.environ.get("ZOTERO_PDF2ZH_LAYOUT_STATE") and not settings.basic.debug:
+            # Recheck assets after waiting in standby, under the same error
+            # and cancellation handling as the rest of worker initialization.
+            from babeldoc.assets import assets
+
+            assets.warmup()
+            check_cancelled()
         config = create_babeldoc_config(settings, file, checkpoint=check_cancelled)
         check_cancelled()
 
@@ -331,6 +343,8 @@ def _translate_wrapper(
             if not cancel_event.is_set():
                 logger.error(f"Failed to send error through pipe: {pipe_err}")
     finally:
+        if config is not None and isinstance(config.doc_layout_model, PoolLayoutModel):
+            config.doc_layout_model.close()
         logger.debug("sub process send close")
         try:
             pipe_progress_send.send(None)
@@ -357,11 +371,13 @@ async def _translate_in_subprocess(
     # 30 minutes timeout
     cb = asynchronize.AsyncCallback(timeout=30 * 60)
 
-    (pipe_progress_recv, pipe_progress_send) = multiprocessing.Pipe(duplex=False)
-    (pipe_cancel_message_recv, pipe_cancel_message_send) = multiprocessing.Pipe(
-        duplex=False
-    )
-    logger_queue = multiprocessing.Queue()
+    prepared = prepared_worker.claim(_translate_wrapper, settings, file, job_directory())
+    if prepared:
+        translate_process, pipe_progress_recv, pipe_cancel_message_send, logger_queue = prepared
+    else:
+        pipe_progress_recv, pipe_progress_send = multiprocessing.Pipe(duplex=False)
+        pipe_cancel_message_recv, pipe_cancel_message_send = multiprocessing.Pipe(duplex=False)
+        logger_queue = multiprocessing.Queue()
     cancel_event = threading.Event()
 
     def recv_thread():
@@ -422,22 +438,23 @@ async def _translate_in_subprocess(
                 logger.error("Failure in listener_process")
                 break
 
-    recv_t = threading.Thread(target=recv_thread)
+    recv_t = threading.Thread(target=recv_thread, daemon=True)
     recv_t.start()
-    log_t = threading.Thread(target=log_thread)
+    log_t = threading.Thread(target=log_thread, daemon=True)
     log_t.start()
 
-    translate_process = multiprocessing.Process(
-        target=_translate_wrapper,
-        args=(
-            settings,
-            file,
-            pipe_progress_send,
-            pipe_cancel_message_recv,
-            logger_queue,
-        ),
-    )
-    translate_process.start()
+    if not prepared:
+        target = _translate_wrapper
+        if os.environ.get("ZOTERO_PDF2ZH_LAYOUT_STATE") and not settings.basic.debug:
+            target = partial(prepared_worker.run_cold, target)
+        translate_process = multiprocessing.Process(
+            target=target,
+            args=(settings, file, pipe_progress_send, pipe_cancel_message_recv, logger_queue, job_directory()),
+        )
+        translate_process.start()
+        # Drop the parent copies so a crashed worker produces EOF immediately.
+        pipe_progress_send.close()
+        pipe_cancel_message_recv.close()
     cancel_flag = False
     try:
         async for event in cb:
@@ -447,6 +464,9 @@ async def _translate_in_subprocess(
                 # This will break out of the loop
                 break
             yield event.args[0]
+    except TimeoutError:
+        cancel_flag = True
+        raise SubprocessError("No translation progress for 30 minutes") from None
     except asyncio.CancelledError:
         cancel_flag = True
         logger.info("Process Translation cancelled")
@@ -464,11 +484,6 @@ async def _translate_in_subprocess(
             pipe_cancel_message_send.close()
         except Exception as e:
             logger.debug(f"Failed to close pipe_cancel_message_send: {e}")
-
-        try:
-            pipe_progress_send.send(None)
-        except (OSError, BrokenPipeError) as e:
-            logger.debug(f"Failed to send None to pipe_progress_send: {e}")
 
         logger.debug("set cancel event")
         cancel_event.set()
@@ -549,17 +564,24 @@ def _babeldoc_parameters(config_type):
     return inspect.signature(config_type).parameters
 
 
+def _check_pool_engine():
+    try:
+        from babeldoc.rust_layout_service import LayoutService
+        from babeldoc.rust_translation_service import RustTranslatorService
+
+        if (getattr(LayoutService, "supports_layout_permit", False)
+                and getattr(RustTranslatorService, "marks_body_batches", False)
+                and {"working_dir", "body_cache", "doc_layout_model"} <= _babeldoc_parameters(BabelDOCConfig).keys()):
+            return
+    except (ImportError, TypeError, ValueError, AttributeError):
+        pass
+    raise BabeldocError("Account pools require the paired YK BabelDOC engine. Update Next and BabelDOC together.")
+
+
 def create_babeldoc_config(settings: SettingsModel, file: Path, *, checkpoint=None) -> BabelDOCConfig:
     if not isinstance(settings, SettingsModel):
         raise ValueError(f"{type(settings)} is not SettingsModel")
     private_dir = job_directory()
-    if private_dir is not None:
-        from babeldoc.rust_layout_service import LayoutService
-        from babeldoc.rust_translation_service import RustTranslatorService
-
-        if not (getattr(LayoutService, "supports_layout_permit", False)
-                and getattr(RustTranslatorService, "marks_body_batches", False)):
-            raise ValueError("Account pools require the paired BabelDOC engine")
     translator = get_translator(settings, checkpoint=checkpoint) if checkpoint else get_translator(settings)
     if translator is None:
         raise ValueError("No translator found")
@@ -621,7 +643,7 @@ def create_babeldoc_config(settings: SettingsModel, file: Path, *, checkpoint=No
         font=None,
         pages=settings.pdf.pages,
         output_dir=settings.translation.output,
-        doc_layout_model=PoolLayoutModel() if private_dir is not None else None,
+        doc_layout_model=PoolLayoutModel() if private_dir is not None else prepared_worker.take_layout(),
         translator=translator,
         debug=settings.basic.debug,
         lang_in=settings.translation.lang_in,
@@ -666,7 +688,7 @@ def create_babeldoc_config(settings: SettingsModel, file: Path, *, checkpoint=No
         term_extraction_translator=term_extraction_translator,
         term_pool_max_workers=settings.translation.term_pool_max_workers,
     )
-    if private_dir is not None:
+    if private_dir is not None or os.environ.get("ZOTERO_PDF2ZH_LAYOUT_LOCK"):
         babeldoc_config.layout_permit = layout_permit
     if settings.basic.llm_failover_file:
         translator.checkpoint = babeldoc_config.raise_if_cancelled
@@ -696,16 +718,13 @@ async def do_translate_async_stream(
     # 开始翻译
     translate_func = partial(_translate_in_subprocess, settings, file)
 
-    # A pool job already has its own CLI process and cancellation tree. Avoid
-    # loading a second interpreter and another copy of the engine for each PDF.
-    if settings.basic.debug or job_directory() is not None:
-        babeldoc_config = create_babeldoc_config(settings, file)
-        logger.debug("translate in the current process")
-        translate_func = partial(babeldoc_translate, translation_config=babeldoc_config)
-    else:
-        logger.info("translate in subprocess")
-
     try:
+        if job_directory() is not None:
+            _check_pool_engine()
+        elif settings.basic.debug:
+            babeldoc_config = create_babeldoc_config(settings, file)
+            translate_func = partial(babeldoc_translate, translation_config=babeldoc_config)
+
         async for event in translate_func():
             yield event
             if settings.basic.debug:
@@ -743,7 +762,7 @@ async def do_translate_file_async(
             raise ValueError("--translation-report requires exactly one input PDF")
         if report.suffix.lower() != ".json":
             raise ValueError("--translation-report requires a separate .json file")
-        if "body_cache" not in _babeldoc_parameters(BabelDOCConfig):
+        if job_directory() is None and "body_cache" not in _babeldoc_parameters(BabelDOCConfig):
             raise ValueError("--translation-report requires the paired BabelDOC build")
     rich_pbar_config = BabelDOCConfig(
         translator=None,

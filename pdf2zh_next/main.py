@@ -16,7 +16,7 @@ import babeldoc.assets.assets
 from pdf2zh_next.config import ConfigManager
 from pdf2zh_next.high_level import do_translate_file_async
 
-__version__ = "2.10.2+yk.8"
+__version__ = "2.10.2+yk.9"
 
 logger = logging.getLogger(__name__)
 
@@ -89,8 +89,11 @@ async def main() -> int:
         print(f"pdf2zh-next version: {__version__}")
         return 0
 
-    logger.info("Warmup babeldoc assets...")
-    babeldoc.assets.assets.warmup()
+    # A managed single-PDF worker owns both verification and resource use.
+    # Independent CLI and GUI sessions keep their original startup policy.
+    if settings.basic.gui or settings.basic.debug or not os.environ.get("ZOTERO_PDF2ZH_LAYOUT_STATE"):
+        logger.info("Warmup babeldoc assets...")
+        babeldoc.assets.assets.warmup()
 
     if settings.basic.gui:
         from pdf2zh_next.gui import setup_gui

@@ -9,6 +9,7 @@ from babeldoc.utils.atomic_integer import AtomicInteger
 from pdf2zh_next.config.translate_engine_model import TRANSLATION_ENGINE_METADATA
 from pdf2zh_next.config.translate_engine_model import OpenAISettings
 from pdf2zh_next.config.translate_engine_model import XinferenceSettings
+from pdf2zh_next.pool_runtime import job_directory
 from pdf2zh_next.translator.base_rate_limiter import BaseRateLimiter
 from pdf2zh_next.translator.base_translator import BaseTranslator
 from pdf2zh_next.translator.translator_impl.openai import OpenAITranslator
@@ -59,7 +60,7 @@ class _LocalTranslator(BaseTranslator):
     def __init__(self, settings, engine):
         super().__init__(settings, BaseRateLimiter())
         self.config = engine
-        self.client = httpx.Client(timeout=90, event_hooks={"request": [before_send]})
+        self.client = httpx.Client(trust_env=job_directory() is None, timeout=90, event_hooks={"request": [before_send]})
         for key in TOKEN_COUNTERS:
             setattr(self, key, AtomicInteger())
 
@@ -152,7 +153,7 @@ def create_provider_attempt(settings, config):
             api_key=config.azure_openai_api_key,
             max_retries=0,
             timeout=90,
-            http_client=httpx.Client(event_hooks={"request": [before_send]}),
+            http_client=httpx.Client(trust_env=job_directory() is None, event_hooks={"request": [before_send]}),
         )
         config = OpenAISettings(
             openai_model=config.azure_openai_model,

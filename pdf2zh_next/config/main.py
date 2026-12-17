@@ -27,7 +27,7 @@ from pdf2zh_next.const import DEFAULT_CONFIG_DIR
 from pdf2zh_next.const import DEFAULT_CONFIG_FILE
 from pdf2zh_next.const import VERSION_DEFAULT_CONFIG_FILE
 from pdf2zh_next.const import WRITE_TEMP_CONFIG_FILE
-from pdf2zh_next.pool_runtime import job_directory
+from pdf2zh_next.pool_runtime import configure_job, job_directory
 
 # The following is magic code,
 # if you need to modify it,
@@ -60,6 +60,7 @@ def build_args_parser(
 ) -> tuple[argparse.ArgumentParser, dict[str, Any]]:
     if parser is None:
         parser = argparse.ArgumentParser()
+        parser.add_argument("--pool-task-id", default=MagicDefault, help=argparse.SUPPRESS)
 
     if field_name2type is None:
         field_name2type = {}
@@ -245,6 +246,7 @@ class ConfigManager:
                 else:
                     toml_content.add(key, value)
             with self._config_file_lock:
+                file_path.parent.mkdir(parents=True, exist_ok=True)
                 with file_path.open("w", encoding="utf-8") as f:
                     tomlkit.dump(content, f)
         except Exception as e:
@@ -572,6 +574,10 @@ class ConfigManager:
             for k, v in vars(args).items()
             if v is not MagicDefault
         }
+        task_id = cli_args.pop("pool_task_id", None)
+        configure_job(task_id, cli_args.get("config_file"))
+        if task_id is not None and (not cli_args.get("openaicompatible") or cli_args.get("llm_failover_file")):
+            raise ValueError("Pool tasks require the server's OpenAI-compatible adapter")
         cli_protocol = cli_args.get("openai_compatible_api_protocol", "").strip()
         explicit_native_config = "config_file" in cli_args and cli_protocol in (
             OPENAI_RESPONSES_PROTOCOL,
@@ -635,7 +641,8 @@ class ConfigManager:
         else:
             merged_args = self.merge_settings([merged_args, default_config_file])
         # Create settings model from merged dictionary
-        self._update_version_default_config()
+        if job_directory() is None:
+            self._update_version_default_config()
         config_from_file_dicts.append(copy.deepcopy(default_config_file))
         config_from_file_args = self.merge_settings(config_from_file_dicts)
 

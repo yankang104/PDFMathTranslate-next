@@ -24,6 +24,49 @@ from pdf2zh_next.translator.translator_impl.xinference import XinferenceTranslat
 from peewee import SqliteDatabase
 
 
+def test_pool_runs_in_its_isolated_worker_and_loads_layout_only_during_prediction(tmp_path, monkeypatch):
+    import os
+    import weakref
+
+    source = tmp_path / 'paper.pdf'
+    source.touch()
+    monkeypatch.setenv('ZOTERO_PDF2ZH_JOB_DIR', str(tmp_path))
+    settings = SettingsModel(translate_engine_settings=OpenAISettings(openai_api_key='offline'))
+    settings.translation.output = str(tmp_path)
+    monkeypatch.setattr(OpenAITranslator, 'do_translate', lambda *_: '你好')
+    loaded = []
+
+    class Model:
+        def __init__(self):
+            loaded.append(weakref.ref(self))
+
+        def handle_document(self, pages, *_):
+            for page in pages:
+                yield page, 'box'
+
+    monkeypatch.setattr(DocLayoutModel, 'load_available', staticmethod(Model))
+
+    async def translate(translation_config):
+        try:
+            assert not loaded
+            model = translation_config.doc_layout_model
+            assert list(model.handle_document([1], None, None, None)) == [(1, 'box')]
+            assert len(loaded) == 1 and loaded[0]() is None
+            assert list(model.handle_document([2], None, None, None)) == [(2, 'box')]
+            yield {'type': 'finish', 'pid': os.getpid()}
+        finally:
+            translation_config.translator.client.close()
+            translation_config.cleanup_temp_files()
+
+    async def collect():
+        return [event async for event in high_level.do_translate_async_stream(settings, source)]
+
+    monkeypatch.setattr(high_level, 'babeldoc_translate', translate)
+    monkeypatch.setattr(high_level, '_translate_in_subprocess', lambda *_: pytest.fail('nested PDF process'))
+    assert asyncio.run(collect()) == [{'type': 'finish', 'pid': os.getpid()}]
+    assert len(loaded) == 2 and not settings.basic.debug
+
+
 @pytest.mark.parametrize(
     "disabled,term_qps,separate_model,expected_checks",
     [(False, None, False, 1), (True, 2, True, 1), (False, 2, False, 2), (False, None, True, 2)],
@@ -380,3 +423,19 @@ def test_ignored_body_cache_neither_reads_nor_writes(body_config):
     service.commit_body("batch", "prompt", "first")
     assert service.request_body("batch", "prompt", {}) == ("second", False)
     assert cache._TranslationCache.select().count() == 0
+
+@pytest.mark.parametrize('body_config', [True], indirect=True)
+def test_only_body_batches_are_marked_for_pool_dispatch(body_config, monkeypatch):
+    observed = []
+    def reply(**options):
+        observed.append(options.get('extra_headers', {}))
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content='译文'), finish_reason='stop')])
+    monkeypatch.setenv('ZOTERO_PDF2ZH_JOB_DIR', 'private')
+    monkeypatch.setattr(body_config.translator.client.chat.completions, 'create', reply)
+    service = RustTranslatorService(body_config.translator, body_config)
+    params = {'request_json_mode': True}
+    service.request_body('batch', 'body', params)
+    service.llm_translate('term', params)
+    service.request_body('llm-single', 'repair', {})
+    assert observed == [{'X-PDF2zh-Batch': '1'}, {}, {}]
+    assert params == {'request_json_mode': True}

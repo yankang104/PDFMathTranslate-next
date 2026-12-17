@@ -25,6 +25,7 @@ from babeldoc.main import create_progress_handler
 from rich.logging import RichHandler
 
 from pdf2zh_next.config.model import SettingsModel
+from pdf2zh_next.pool_runtime import PoolLayoutModel, job_directory, layout_permit
 from pdf2zh_next.translator import BaseTranslator
 from pdf2zh_next.translator import QPSRateLimiter
 from pdf2zh_next.translator import get_term_translator
@@ -551,6 +552,14 @@ def _babeldoc_parameters(config_type):
 def create_babeldoc_config(settings: SettingsModel, file: Path, *, checkpoint=None) -> BabelDOCConfig:
     if not isinstance(settings, SettingsModel):
         raise ValueError(f"{type(settings)} is not SettingsModel")
+    private_dir = job_directory()
+    if private_dir is not None:
+        from babeldoc.rust_layout_service import LayoutService
+        from babeldoc.rust_translation_service import RustTranslatorService
+
+        if not (getattr(LayoutService, "supports_layout_permit", False)
+                and getattr(RustTranslatorService, "marks_body_batches", False)):
+            raise ValueError("Account pools require the paired BabelDOC engine")
     translator = get_translator(settings, checkpoint=checkpoint) if checkpoint else get_translator(settings)
     if translator is None:
         raise ValueError("No translator found")
@@ -598,6 +607,8 @@ def create_babeldoc_config(settings: SettingsModel, file: Path, *, checkpoint=No
     # Upstream 0.8.x builds without the native table switch ignore table_model.
     parameters = _babeldoc_parameters(BabelDOCConfig)
     engine_options = {}
+    if private_dir is not None:
+        engine_options["working_dir"] = private_dir / "working"
     if "body_cache" in parameters:
         engine_options["body_cache"] = translator.get_body_cache()
     if "translate_table_text" in parameters:
@@ -610,7 +621,7 @@ def create_babeldoc_config(settings: SettingsModel, file: Path, *, checkpoint=No
         font=None,
         pages=settings.pdf.pages,
         output_dir=settings.translation.output,
-        doc_layout_model=None,
+        doc_layout_model=PoolLayoutModel() if private_dir is not None else None,
         translator=translator,
         debug=settings.basic.debug,
         lang_in=settings.translation.lang_in,
@@ -655,6 +666,8 @@ def create_babeldoc_config(settings: SettingsModel, file: Path, *, checkpoint=No
         term_extraction_translator=term_extraction_translator,
         term_pool_max_workers=settings.translation.term_pool_max_workers,
     )
+    if private_dir is not None:
+        babeldoc_config.layout_permit = layout_permit
     if settings.basic.llm_failover_file:
         translator.checkpoint = babeldoc_config.raise_if_cancelled
     for worker in (translator, term_extraction_translator):
@@ -683,9 +696,11 @@ async def do_translate_async_stream(
     # 开始翻译
     translate_func = partial(_translate_in_subprocess, settings, file)
 
-    if settings.basic.debug:
+    # A pool job already has its own CLI process and cancellation tree. Avoid
+    # loading a second interpreter and another copy of the engine for each PDF.
+    if settings.basic.debug or job_directory() is not None:
         babeldoc_config = create_babeldoc_config(settings, file)
-        logger.debug("debug mode, translate in main process")
+        logger.debug("translate in the current process")
         translate_func = partial(babeldoc_translate, translation_config=babeldoc_config)
     else:
         logger.info("translate in subprocess")

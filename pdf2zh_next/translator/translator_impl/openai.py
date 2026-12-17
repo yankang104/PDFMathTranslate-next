@@ -13,6 +13,7 @@ import httpx
 import openai
 from babeldoc.utils.atomic_integer import AtomicInteger
 from pdf2zh_next.config.model import SettingsModel
+from pdf2zh_next.pool_runtime import job_directory
 from pdf2zh_next.config.translate_engine_model import ANTHROPIC_MESSAGES_PROTOCOL
 from pdf2zh_next.config.translate_engine_model import OPENAI_RESPONSES_PROTOCOL
 from pdf2zh_next.translator.base_rate_limiter import BaseRateLimiter
@@ -167,7 +168,8 @@ class OpenAITranslator(BaseTranslator):
                 base_url=base_url,
                 api_key=engine.openai_api_key,
                 timeout=float(self.timeout) if self.timeout else openai.NOT_GIVEN,
-                http_client=httpx.Client(limits=limits, params=query, event_hooks=hooks),
+                http_client=httpx.Client(limits=limits, params=query, event_hooks=hooks,
+                                         trust_env=job_directory() is None),
             )
         endpoint = self.client.base_url.copy_with(fragment=None)
         if query:
@@ -340,6 +342,8 @@ class OpenAITranslator(BaseTranslator):
         else:
             if json_mode:
                 options["response_format"] = {"type": "json_object"}
+            if job_directory() is not None and (rate_limit_params or {}).get("body_batch"):
+                options["extra_headers"] = {"X-PDF2zh-Batch": "1"}
             response = self.client.chat.completions.create(
                 model=self.model, messages=messages, **options
             )

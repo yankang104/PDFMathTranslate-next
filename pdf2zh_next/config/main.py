@@ -27,6 +27,7 @@ from pdf2zh_next.const import DEFAULT_CONFIG_DIR
 from pdf2zh_next.const import DEFAULT_CONFIG_FILE
 from pdf2zh_next.const import VERSION_DEFAULT_CONFIG_FILE
 from pdf2zh_next.const import WRITE_TEMP_CONFIG_FILE
+from pdf2zh_next.pool_runtime import job_directory
 
 # The following is magic code,
 # if you need to modify it,
@@ -581,7 +582,7 @@ class ConfigManager:
         )
         # A pool belongs to a single job. Saved engines (including separate
         # term extraction) must never receive this job's data or credentials.
-        pool_job = bool(cli_args.get("llm_failover_file"))
+        pool_job = bool(cli_args.get("llm_failover_file")) or job_directory() is not None
         if pool_job:
             env_vars = self.parse_dict_vars(dict_vars={
                 k: v for k, v in os.environ.items() if k == "PDF2ZH_WATERMARK_OUTPUT_MODE"

@@ -825,15 +825,15 @@ def test_resume_is_revalidated_before_cache_commit(pool, monkeypatch):
         return RustTranslatorService(translator, config)
 
     first = service()
-    assert first.request_body("batch", batch, params, False) == (good, False)
+    assert first.request_body("batch", batch, params) == (good, False)
     with pytest.raises(RuntimeError, match="EXHAUSTED"):
-        first.request_body("batch", "fail", params, False)
+        first.request_body("batch", "fail", params)
     second = service()
     assert second.translation_config.body_cache.get("batch", batch) is None
-    assert second.request_body("batch", batch, params, False) == (good, False)
+    assert second.request_body("batch", batch, params) == (good, False)
     assert calls.count(batch) == 1
     second.commit_body("batch", batch, good)
-    assert service().request_body("batch", batch, params, False) == (good, True)
+    assert service().request_body("batch", batch, params) == (good, True)
 
 
 @pytest.mark.parametrize(

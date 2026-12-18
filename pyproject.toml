@@ -1,6 +1,6 @@
 [project]
 name = "pdf2zh-next"
-version = "2.10.2+yk.10"
+version = "2.10.2+yk.11"
 description = "PDF Translator based on BabelDOC"
 authors = [
     { name = "awwaawwa", email = "aw@funstory.ai" },
@@ -32,7 +32,7 @@ dependencies = [
     "gradio-pdf>=0.0.21",
     "peewee>=3.17.8",
     "fontTools",
-    "babeldoc==0.8.2+yk.8",
+    "babeldoc==0.8.2+yk.9",
     "rich",
     "pydantic-settings>=2.8.1",
     "pydantic>=2.10.6",
@@ -67,7 +67,7 @@ Homepage = "https://github.com/yankang104/PDFMathTranslate-next"
 Issues = "https://github.com/yankang104/PDFMathTranslate-next/issues"
 
 [tool.uv.sources]
-babeldoc = { git = "https://github.com/yankang104/BabelDOC.git", tag = "v0.8.2-yk.8" }
+babeldoc = { git = "https://github.com/yankang104/BabelDOC.git", tag = "v0.8.2-yk.9" }
 
 [build-system]
 requires = ["hatchling"]
@@ -85,7 +85,7 @@ max-line-length = 88
 
 
 [bumpver]
-current_version = "2.10.2+yk.10"
+current_version = "2.10.2+yk.11"
 version_pattern = "MAJOR.MINOR.PATCH+yk.NUM"
 
 [bumpver.file_patterns]

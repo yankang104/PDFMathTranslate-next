@@ -31,10 +31,8 @@ from pdf2zh_next.pool_runtime import PoolLayoutModel
 from pdf2zh_next.pool_runtime import job_directory
 from pdf2zh_next.pool_runtime import layout_permit
 from pdf2zh_next.pool_runtime import set_worker_directory
-from pdf2zh_next.translator import BaseTranslator
-from pdf2zh_next.translator import QPSRateLimiter
-from pdf2zh_next.translator import get_term_translator
-from pdf2zh_next.translator import get_translator
+from pdf2zh_next.translator import collect_token_usage
+from pdf2zh_next.translator import create_translators
 from pdf2zh_next.utils import asynchronize
 
 
@@ -207,92 +205,11 @@ def _translate_wrapper(
                         break
                     # Send normal progress events as before
                     if event["type"] == "finish":
-                        # Extract token usage
-                        token_usage = {}
-
-                        # Main translator
-                        if hasattr(config.translator, "token_count"):
-                            token_usage["main"] = {
-                                "total": config.translator.token_count.value
-                                if hasattr(config.translator, "token_count")
-                                else 0,
-                                "prompt": config.translator.prompt_token_count.value
-                                if hasattr(config.translator, "prompt_token_count")
-                                else 0,
-                                "completion": config.translator.completion_token_count.value
-                                if hasattr(config.translator, "completion_token_count")
-                                else 0,
-                                "cache_hit_prompt": config.translator.cache_hit_prompt_token_count.value
-                                if hasattr(
-                                    config.translator, "cache_hit_prompt_token_count"
-                                )
-                                else 0,
-                            }
-
-                        # Term extraction translator
-                        if (
-                            hasattr(config.term_extraction_translator, "token_count")
-                            and config.term_extraction_translator != config.translator
-                        ):
-                            token_usage["term"] = {
-                                "total": config.term_extraction_translator.token_count.value
-                                if hasattr(
-                                    config.term_extraction_translator, "token_count"
-                                )
-                                else 0,
-                                "prompt": config.term_extraction_translator.prompt_token_count.value
-                                if hasattr(
-                                    config.term_extraction_translator,
-                                    "prompt_token_count",
-                                )
-                                else 0,
-                                "completion": config.term_extraction_translator.completion_token_count.value
-                                if hasattr(
-                                    config.term_extraction_translator,
-                                    "completion_token_count",
-                                )
-                                else 0,
-                                "cache_hit_prompt": config.term_extraction_translator.cache_hit_prompt_token_count.value
-                                if hasattr(
-                                    config.term_extraction_translator,
-                                    "cache_hit_prompt_token_count",
-                                )
-                                else 0,
-                            }
-                        elif config.term_extraction_token_usage:
-                            token_usage["term"] = {
-                                "total": config.term_extraction_token_usage[
-                                    "total_tokens"
-                                ],
-                                "prompt": config.term_extraction_token_usage[
-                                    "prompt_tokens"
-                                ],
-                                "completion": config.term_extraction_token_usage[
-                                    "completion_tokens"
-                                ],
-                                "cache_hit_prompt": config.term_extraction_token_usage[
-                                    "cache_hit_prompt_tokens"
-                                ],
-                            }
-                            if sum(token_usage["term"].values()) == 0:
-                                token_usage.pop("term")
-                        if (
-                            "main" in token_usage
-                            and "term" in token_usage
-                            and config.term_extraction_translator
-                            and config.term_extraction_translator == config.translator
-                        ):
-                            # 如果术语翻译器和主翻译器是同一个实例，避免重复计算
-                            term_usage = token_usage["term"]
-                            main_usage = token_usage["main"]
-                            main_usage["total"] -= term_usage["total"]
-                            main_usage["prompt"] -= term_usage["prompt"]
-                            main_usage["completion"] -= term_usage["completion"]
-                            main_usage["cache_hit_prompt"] -= term_usage[
-                                "cache_hit_prompt"
-                            ]
-
-                        event["token_usage"] = token_usage
+                        event["token_usage"] = collect_token_usage(
+                            config.translator,
+                            config.term_extraction_translator,
+                            config.term_extraction_token_usage,
+                        )
                         pipe_progress_send.send(event)
                         break
                     pipe_progress_send.send(event)
@@ -582,29 +499,7 @@ def create_babeldoc_config(settings: SettingsModel, file: Path, *, checkpoint=No
     if not isinstance(settings, SettingsModel):
         raise ValueError(f"{type(settings)} is not SettingsModel")
     private_dir = job_directory()
-    translator = get_translator(settings, checkpoint=checkpoint) if checkpoint else get_translator(settings)
-    if translator is None:
-        raise ValueError("No translator found")
-
-    if settings.translation.no_auto_extract_glossary:
-        term_extraction_translator = translator
-    elif (
-        settings.term_extraction_engine_settings == settings.translate_engine_settings
-        and (settings.basic.llm_failover_file or settings.translation.term_qps in (None, settings.translation.qps))
-    ):
-        term_extraction_translator = translator
-        if recommended_qps := getattr(translator, "pdf2zh_next_recommended_qps", None):
-            settings.translation.term_qps = recommended_qps
-            logger.info(f"Updated term qps to {recommended_qps}")
-        if recommended_pool_max_workers := getattr(
-            translator, "pdf2zh_next_recommended_pool_max_workers", None
-        ):
-            settings.translation.term_pool_max_workers = recommended_pool_max_workers
-            logger.info(
-                f"Updated term pool max workers to {recommended_pool_max_workers}"
-            )
-    else:
-        term_extraction_translator = get_term_translator(settings, translator, checkpoint=checkpoint)
+    translator, term_extraction_translator = create_translators(settings, checkpoint=checkpoint)
 
     # 设置分割策略
     split_strategy = None
@@ -690,11 +585,9 @@ def create_babeldoc_config(settings: SettingsModel, file: Path, *, checkpoint=No
     )
     if private_dir is not None or os.environ.get("ZOTERO_PDF2ZH_LAYOUT_LOCK"):
         babeldoc_config.layout_permit = layout_permit
-    if settings.basic.llm_failover_file:
-        translator.checkpoint = babeldoc_config.raise_if_cancelled
-    for worker in (translator, term_extraction_translator):
-        if isinstance(worker, BaseTranslator) and isinstance(worker.rate_limiter, QPSRateLimiter):
-            worker.rate_limiter.checkpoint = babeldoc_config.raise_if_cancelled
+    translator.bind_cancellation(babeldoc_config.raise_if_cancelled)
+    if babeldoc_config.term_extraction_translator is not translator:
+        babeldoc_config.term_extraction_translator.bind_cancellation(babeldoc_config.raise_if_cancelled)
     return babeldoc_config
 
 
@@ -852,7 +745,7 @@ async def do_translate_file_async(
                         break
                 else:
                     raise RuntimeError("Translation stream ended without a finish event")
-            except TranslationError as e:
+            except TranslationError:
                 # Already logged in do_translate_async_stream
                 error_count += 1
                 if not ignore_error:

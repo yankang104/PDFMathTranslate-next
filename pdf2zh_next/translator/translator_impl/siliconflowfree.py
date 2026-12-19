@@ -168,9 +168,9 @@ class SiliconFlowFreeTranslator(BaseTranslator):
                     )
             else:
                 return False
-        except ServerNotAvailableError as e:
+        except ServerNotAvailableError:
             raise
-        except Exception as e:
+        except Exception:
             return False
 
     def do_translate(self, text, rate_limit_params: dict = None) -> str:

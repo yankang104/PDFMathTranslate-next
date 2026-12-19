@@ -10,6 +10,7 @@ from pdf2zh_next.config.main import ConfigManager
 from pdf2zh_next.config.model import SettingsModel
 from pdf2zh_next.config.translate_engine_model import OpenAISettings
 from pdf2zh_next.translator.cache import _TranslationCache
+from pdf2zh_next.translator.failover import _complete_batch
 from pdf2zh_next.translator.utils import get_translator
 from peewee import SqliteDatabase
 
@@ -173,7 +174,7 @@ def test_cancel_during_wait_stops_new_attempts(pool):
         if len(calls) == 3:
             raise InterruptedError("cancelled")
 
-    translator.checkpoint = cancel
+    translator.bind_cancellation(cancel)
     with pytest.raises(InterruptedError, match="cancelled"):
         translator.translate("cancel-me", ignore_cache=True)
     assert len(calls) == 3
@@ -730,9 +731,68 @@ def test_truncated_local_reply_counts_usage_before_switch(
     assert translator.token_count.value == 27  # 7 startup + 13 rejected + 7 backup
     assert translator.prompt_token_count.value == 20
     assert translator.completion_token_count.value == 7
+    assert translator.get_token_usage() == {
+        "total": 27, "prompt": 20, "completion": 7, "cache_hit_prompt": 0,
+    }
     status = json.loads((tmp_path / "failover-status.json").read_text())
     assert [item["tokens"] for item in status["providers"]] == [20, 7]
     assert status["providers"][0]["failures"] == 1
+
+
+@pytest.mark.parametrize(
+    "protocol,rejected_reply",
+    [
+        (
+            "openai-compatible",
+            {
+                "choices": [{"message": {"content": "partial"}, "finish_reason": "length"}],
+                "usage": {
+                    "total_tokens": 13,
+                    "prompt_tokens": 10,
+                    "completion_tokens": 3,
+                    "prompt_tokens_details": {"cached_tokens": 3},
+                },
+            },
+        ),
+        (
+            "openai-responses",
+            {
+                "status": "incomplete",
+                "output": [],
+                "usage": {
+                    "total_tokens": 13,
+                    "input_tokens": 10,
+                    "output_tokens": 3,
+                    "input_tokens_details": {"cached_tokens": 3},
+                },
+            },
+        ),
+        (
+            "anthropic-messages",
+            {
+                "stop_reason": "refusal",
+                "content": [],
+                "usage": {"input_tokens": 7, "cache_read_input_tokens": 3, "output_tokens": 3},
+            },
+        ),
+    ],
+)
+def test_rejected_probe_counts_reported_usage_before_switch(pool, tmp_path, protocol, rejected_reply):
+    calls = []
+
+    def serve(request):
+        calls.append(request.url.host)
+        if request.url.host == "primary.invalid":
+            return httpx.Response(200, json=rejected_reply)
+        return reply("backup")
+
+    translator = pool([candidate("primary", protocol), candidate("backup")], serve)
+    assert calls == ["primary.invalid", "backup.invalid"]
+    status = json.loads((tmp_path / "failover-status.json").read_text())
+    assert [provider["tokens"] for provider in status["providers"]] == [13, 7]
+    assert translator.get_token_usage() == {
+        "total": 20, "prompt": 15, "completion": 5, "cache_hit_prompt": 3,
+    }
 
 
 def test_late_success_is_accepted_without_switching_back(pool):
@@ -796,6 +856,28 @@ def test_pool_cli_does_not_load_ambient_provider_or_term_settings(
     assert config.openaicompatible_detail.openai_compatible_api_key == "job"
     assert not config.term_openai
     assert config.basic.llm_failover_file == str(tmp_path / "providers.json")
+
+
+@pytest.mark.parametrize(
+    "original,replacement",
+    [
+        ("{12:4}", "{12:5}"),
+        ("{13:4}", ""),
+        ("{13:4}", "{13:4}{13:4}"),
+        ("{12:4} 层，{13:4}", "{13:4} 层，{12:4}"),
+        ("{14:−1.5 μm}", "{14:−1.5 mm}"),
+        ("{v15}", ""),
+        ("</style>", ""),
+        ("<ref-0/>", ""),
+    ],
+)
+def test_batch_recovery_requires_unchanged_markers(original, replacement):
+    source = "<style id='7'>{12:4} layers, {13:4} nodes</style> {14:−1.5 μm} {v15} <ref-0/>"
+    target = "<style id='7'>{12:4} 层，{13:4} 个节点</style> {14:−1.5 μm} {v15} <ref-0/>"
+    prompt = "## Here is the input:\n" + json.dumps([{"id": 0, "input": source}])
+    assert _complete_batch(prompt, json.dumps([{"id": 0, "output": target}]))
+    changed = target.replace(original, replacement)
+    assert not _complete_batch(prompt, json.dumps([{"id": 0, "output": changed}]))
 
 
 def test_resume_is_revalidated_before_cache_commit(pool, monkeypatch):

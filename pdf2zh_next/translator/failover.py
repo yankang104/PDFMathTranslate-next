@@ -24,7 +24,9 @@ from pdf2zh_next.translator.translator_impl.openai import ProviderLimit
 from pdf2zh_next.translator.translator_impl.openai import _retry_delay
 
 ROUND_WAIT = 15.0
-_MARKERS = re.compile(r"\{v\d+\}|</?style\b[^>]*>|</?ref-[^>]+>")
+_MARKERS = re.compile(
+    r"\{v\d+\}|\{\d+:[^{}\r\n]+\}|</?style\b[^>]*>|</?ref-[^>]+>"
+)
 
 
 def _complete_batch(prompt, answer):
@@ -221,6 +223,10 @@ class FailoverTranslator(BaseTranslator):
         ]
         self.checkpoint = lambda: None
         self._publish()
+
+    def bind_cancellation(self, checkpoint):
+        super().bind_cancellation(checkpoint)
+        self.checkpoint = checkpoint
 
     def __getattr__(self, name):
         if name in TOKEN_COUNTERS:

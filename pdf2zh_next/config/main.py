@@ -562,7 +562,7 @@ class ConfigManager:
         try:
             self._build_model_from_args(CLIEnvSettingsModel, args)
             return True
-        except Exception as e:
+        except Exception:
             log.exception("Error in test_config:")
             return False
 

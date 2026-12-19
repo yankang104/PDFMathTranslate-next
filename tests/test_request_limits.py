@@ -12,6 +12,7 @@ from babeldoc.progress_monitor import ProgressMonitor
 from pdf2zh_next.config.model import SettingsModel
 from pdf2zh_next.config.translate_engine_model import OpenAICompatibleSettings
 from pdf2zh_next.high_level import create_babeldoc_config
+from pdf2zh_next.translator.utils import collect_token_usage
 from pdf2zh_next.translator.utils import get_translator
 
 LIMIT = "You have reached the request limit: maximum 12 requests in 1 minutes"
@@ -184,17 +185,51 @@ def test_timed_out_author_cannot_send_later_or_spend_a_permit(gateway):
     assert translator.http_request_count.value == 2
 
 
-def test_separate_term_qps_shares_main_minute_budget(gateway, monkeypatch, tmp_path):
-    times, _ = gateway
+@pytest.mark.parametrize(
+    "share_quota,expected_dispatches",
+    [(True, [0, 0, 60, 60]), (False, [0, 0, 0.125, 0.25])],
+)
+def test_separate_term_qps_and_usage_follow_their_own_instances(
+    gateway, monkeypatch, tmp_path, share_quota, expected_dispatches
+):
+    times, responses = gateway
+    for request_number, prompt, completion, cached in [(3, 16, 7, 4), (4, 9, 6, 2)]:
+        responses[request_number] = httpx.Response(
+            200,
+            json={
+                **success().json(),
+                "usage": {
+                    "input_tokens": prompt,
+                    "output_tokens": completion,
+                    "total_tokens": prompt + completion,
+                    "input_tokens_details": {"cached_tokens": cached},
+                },
+            },
+        )
     monkeypatch.setattr(DocLayoutModel, "load_available", staticmethod(object))
     settings = job(2)
     settings.translation.term_qps = 4
+    if not share_quota:
+        settings.term_extraction_engine_settings = settings.translate_engine_settings.model_copy(
+            update={"openai_api_key": "other-account"}
+        )
     settings.translation.output = str(tmp_path)
     config = create_babeldoc_config(settings, tmp_path / "source.pdf")
     try:
-        config.translator.translate("body")
-        assert len(times) == 3 and times[-1] == pytest.approx(60)
+        main = config.translator
+        term = config.term_extraction_translator
+        assert main is not term
+        main.translate("body")
+        term.translate("term")
+        assert times == pytest.approx(expected_dispatches)
+        config.record_term_extraction_usage(15, 9, 6, 2)
+        assert collect_token_usage(main, term, config.term_extraction_token_usage) == {
+            "main": {"total": 23, "prompt": 16, "completion": 7, "cache_hit_prompt": 4},
+            "term": {"total": 15, "prompt": 9, "completion": 6, "cache_hit_prompt": 2},
+        }
     finally:
+        config.translator.client.close()
+        config.term_extraction_translator.client.close()
         config.cleanup_temp_files()
 
 
@@ -221,28 +256,33 @@ def test_waiting_worker_observes_another_workers_429(monkeypatch):
     assert calls[3] - calls[2] >= 0.11
 
 
-def test_cancel_during_429_delay_sends_no_retry(gateway, monkeypatch, tmp_path):
+@pytest.mark.parametrize("use_term_translator", [False, True])
+def test_cancel_during_429_delay_sends_no_retry(gateway, monkeypatch, tmp_path, use_term_translator):
     times, failures = gateway
     monkeypatch.setattr(DocLayoutModel, "load_available", staticmethod(object))
     settings = job()
+    if use_term_translator:
+        settings.translation.term_qps = 4
     settings.translation.output = str(tmp_path)
     config = create_babeldoc_config(settings, tmp_path / "source.pdf")
+    worker = config.term_extraction_translator if use_term_translator else config.translator
     config.progress_monitor = ProgressMonitor(
         [("translation", 1)], cancel_event=threading.Event()
     )
-    failures[2] = limited()
+    limited_request = len(times) + 1
+    failures[limited_request] = limited()
     advance = time.sleep
 
     def cancel_during_wait(delay):
         advance(delay)
-        if len(times) == 2:
+        if len(times) == limited_request:
             config.cancel_translation()
 
     monkeypatch.setattr(time, "sleep", cancel_during_wait)
     try:
         with pytest.raises(asyncio.CancelledError):
-            config.translator.translate("cancel during a cooldown")
-        assert len(times) == 2 and time.monotonic() < 1
+            worker.translate("cancel during a cooldown")
+        assert len(times) == limited_request and time.monotonic() < 1
     finally:
         config.cleanup_temp_files()
 

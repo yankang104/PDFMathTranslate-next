@@ -57,11 +57,20 @@ class RequestWindow:
 class QPSRateLimiter(BaseRateLimiter):
     """Pace requests by QPS while respecting the shared provider window."""
 
-    def __init__(self, max_qps: int, window: RequestWindow | None = None):
-        self.window = window or RequestWindow()
+    def __init__(self, max_qps: int, window: RequestWindow | None = None, *, rpm: int = 0):
+        self.window = window or RequestWindow(rpm)
         self.set_max_qps(max_qps)
         self.checkpoint = None
         self.next_request_time = time.monotonic()
+
+    def with_shared_quota(self, max_qps: int):
+        return QPSRateLimiter(max_qps, self.window)
+
+    def stop_requests(self, reason: str):
+        self.window.stop(reason)
+
+    def defer_requests(self, seconds: float):
+        self.window.defer(seconds)
 
     def wait(self, rate_limit_params: dict = None):
         budget = (rate_limit_params or {}).get("author_timeout")

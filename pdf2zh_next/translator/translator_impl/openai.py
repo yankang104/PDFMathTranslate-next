@@ -249,7 +249,7 @@ class OpenAITranslator(BaseTranslator):
             except (openai.APIError, httpx.HTTPError) as error:
                 if attempt == 3 or not _should_retry_gateway_failure(error):
                     if isinstance(error, ProviderLimit) and isinstance(self.rate_limiter, QPSRateLimiter):
-                        self.rate_limiter.window.stop(str(error))
+                        self.rate_limiter.stop_requests(str(error))
                     raise
                 limited = isinstance(error, ProviderLimit)
                 delay = error.delay if limited else _retry_delay(error)
@@ -292,9 +292,9 @@ class OpenAITranslator(BaseTranslator):
             limit = ProviderLimit(error.response, _backoff(attempt))
             if isinstance(self.rate_limiter, QPSRateLimiter):
                 if limit.quota or limit.delay > 60:
-                    self.rate_limiter.window.stop(str(limit))
+                    self.rate_limiter.stop_requests(str(limit))
                 else:
-                    self.rate_limiter.window.defer(limit.delay)
+                    self.rate_limiter.defer_requests(limit.delay)
             raise limit from None
 
     def _send(self, messages, rate_limit_params) -> str:
@@ -321,6 +321,7 @@ class OpenAITranslator(BaseTranslator):
             response = self.client.responses.create(
                 model=self.model, input=messages, store=False, **options
             )
+            self._record_usage(getattr(response, "usage", None))
             status = getattr(response, "status", None)
             if status in ("incomplete", "failed"):
                 raise ValueError(f"OpenAI Responses ended with status {status}")
@@ -333,9 +334,9 @@ class OpenAITranslator(BaseTranslator):
                     if any(block.type == "refusal" for block in item.content):
                         raise ValueError("OpenAI Responses returned a refusal")
             content = response.output_text
-            usage = getattr(response, "usage", None)
         elif self.api_protocol == ANTHROPIC_MESSAGES_PROTOCOL:
             response = self._create_anthropic_message(messages, json_mode, options)
+            self._record_usage(response.get("usage"))
             stop_reason = response.get("stop_reason")
             if stop_reason in ("max_tokens", "refusal"):
                 raise ValueError(
@@ -346,13 +347,13 @@ class OpenAITranslator(BaseTranslator):
                 for block in response["content"]
                 if block["type"] == "text"
             )
-            usage = response.get("usage")
         else:
             if json_mode:
                 options["response_format"] = {"type": "json_object"}
             response = self.client.chat.completions.create(
                 model=self.model, messages=messages, **options
             )
+            self._record_usage(getattr(response, "usage", None))
             if not response.choices:
                 raise ValueError("Chat Completions returned no translation text")
             choice = response.choices[0]
@@ -361,10 +362,7 @@ class OpenAITranslator(BaseTranslator):
                     "OpenAI Chat Completions ended with finish reason length"
                 )
             content = choice.message.content
-            usage = getattr(response, "usage", None)
 
-        if usage:
-            self._record_usage(usage)
         translation = self._remove_cot_content(content.strip()).strip() if isinstance(content, str) else ""
         if not translation:
             raise ValueError(f"{self.api_protocol or 'Chat Completions'} returned no translation text")
@@ -406,6 +404,8 @@ class OpenAITranslator(BaseTranslator):
         return response.json()
 
     def _record_usage(self, usage):
+        if not usage:
+            return
         try:
             if self.api_protocol == OPENAI_RESPONSES_PROTOCOL:
                 total = getattr(usage, "total_tokens", None)

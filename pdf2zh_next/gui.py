@@ -277,16 +277,6 @@ page_map = {
 }
 
 
-def get_page_choices():
-    """Get page range choices with translated labels"""
-    return [
-        (_("All"), "All"),
-        (_("First"), "First"),
-        (_("First 5 pages"), "First 5 pages"),
-        (_("Range"), "Range"),
-    ]
-
-
 # Load configuration
 config_manager = ConfigManager()
 try:
@@ -854,7 +844,6 @@ def _build_translate_settings(
                         continue
                 value = ui_inputs.get(field_name)
                 type_hint = detail_setting.model_fields[field_name].annotation
-                original_type = typing.get_origin(type_hint)
                 type_args = typing.get_args(type_hint)
                 if type_hint is str or str in type_args:
                     pass
@@ -1107,7 +1096,6 @@ async def _run_translation_task(
             elif event["type"] == "error":
                 # Handle error event
                 error_msg = event.get("error", "Unknown error")
-                error_details = event.get("details", "")
                 raise gr.Error(f"Translation error: {error_msg}")
     except asyncio.CancelledError:
         # Handle task cancellation - let translate_file handle the UI updates
@@ -2588,7 +2576,6 @@ with gr.Blocks(
                                     if field_name == "support_llm":
                                         continue
                                     type_hint = field.annotation
-                                    original_type = typing.get_origin(type_hint)
                                     type_args = typing.get_args(type_hint)
                                     value = getattr(detail_settings, field_name)
                                     gui_extra = _field_gui_extra(field)
@@ -2810,7 +2797,6 @@ with gr.Blocks(
                                                 continue
 
                                         type_hint = field.annotation
-                                        original_type = typing.get_origin(type_hint)
                                         type_args = typing.get_args(type_hint)
                                         value = getattr(term_detail_settings, field_name)
                                         gui_extra = _field_gui_extra(field)
@@ -3983,9 +3969,6 @@ with gr.Blocks(
                     gr.update(value=fresh_settings.pdf.skip_formula_offset_calculation)
                 )
                 # Term extraction engine basic settings
-                term_engine_enabled = (
-                    not fresh_settings.translation.no_auto_extract_glossary
-                )
                 selected_term_service = "Follow main translation engine"
                 for term_metadata in TERM_EXTRACTION_ENGINE_METADATA:
                     term_flag_name = f"term_{term_metadata.cli_flag_name}"

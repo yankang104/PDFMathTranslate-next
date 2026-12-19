@@ -20,6 +20,8 @@ class BaseTranslator(ABC):
 
     name = "base"
     lang_map = {}
+    pdf2zh_next_recommended_qps: int | None = None
+    pdf2zh_next_recommended_pool_max_workers: int | None = None
 
     def __init__(
         self,
@@ -66,6 +68,21 @@ class BaseTranslator(ABC):
             logger.info(
                 f"{self.name} translate cache call count: {self.translate_cache_call_count}",
             )
+
+    def bind_cancellation(self, checkpoint):
+        self.rate_limiter.bind_cancellation(checkpoint)
+
+    def get_token_usage(self) -> dict[str, int] | None:
+        total = getattr(self, "token_count", None)
+        if total is None:
+            return None
+        cached = getattr(self, "cache_hit_prompt_token_count", None)
+        return {
+            "total": total.value,
+            "prompt": self.prompt_token_count.value,
+            "completion": self.completion_token_count.value,
+            "cache_hit_prompt": cached.value if cached is not None else 0,
+        }
 
     def add_cache_impact_parameters(self, k: str, v):
         """

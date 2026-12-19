@@ -18,6 +18,7 @@ from pdf2zh_next.config.main import ConfigManager
 from pdf2zh_next.config.model import SettingsModel
 from pdf2zh_next.config.translate_engine_model import OpenAISettings
 from pdf2zh_next.translator import cache
+from pdf2zh_next.translator import collect_token_usage
 from pdf2zh_next.translator.base_translator import BaseTranslator
 from pdf2zh_next.translator.translator_impl.openai import OpenAITranslator
 from pdf2zh_next.translator.translator_impl.xinference import XinferenceTranslator
@@ -171,8 +172,8 @@ def test_only_active_distinct_translators_are_probed(
 
 @pytest.mark.parametrize("enabled", [False, True])
 def test_output_policies_reach_the_engine(tmp_path, monkeypatch, enabled):
-    translator = SimpleNamespace(get_body_cache=lambda: None)
-    monkeypatch.setattr(high_level, "get_translator", lambda _: translator)
+    translator = SimpleNamespace(get_body_cache=lambda: None, bind_cancellation=Mock())
+    monkeypatch.setattr(high_level, "create_translators", Mock(return_value=(translator, translator)))
     monkeypatch.setattr(DocLayoutModel, "load_available", staticmethod(object))
     settings = SettingsModel(translate_engine_settings=None)
     settings.translation.save_auto_extracted_glossary = enabled
@@ -275,14 +276,15 @@ def test_legacy_babeldoc_without_report_uses_legacy_options(tmp_path, monkeypatc
     def legacy_config(**options):
         assert "body_cache" not in options
         assert "translate_table_text" not in options
-        return SimpleNamespace(**options)
+        return SimpleNamespace(raise_if_cancelled=Mock(), **options)
 
     monkeypatch.setattr(high_level, "BabelDOCConfig", legacy_config)
-    translator = object()
-    monkeypatch.setattr(high_level, "get_translator", lambda _: translator)
+    translator = SimpleNamespace(bind_cancellation=Mock())
+    monkeypatch.setattr(high_level, "create_translators", Mock(return_value=(translator, translator)))
     settings = SettingsModel(translate_engine_settings=None)
     config = high_level.create_babeldoc_config(settings, tmp_path / "paper.pdf")
     assert config.translator is translator
+    translator.bind_cancellation.assert_called_once_with(config.raise_if_cancelled)
 
 
 def test_legacy_babeldoc_rejects_report_before_starting_translation(tmp_path, monkeypatch):
@@ -304,6 +306,7 @@ def test_xinference_probe_is_local():
     limiter = Mock()
     with patch("pdf2zh_next.translator.translator_impl.xinference.Client") as client_class:
         translator = XinferenceTranslator(settings, limiter)
+    assert collect_token_usage(translator, translator, {}) == {}
     client = client_class.return_value
     chat = client.get_model.return_value.chat
     chat.return_value = {"choices": [{
@@ -379,6 +382,26 @@ def body_config(tmp_path, monkeypatch, request):
         finally:
             config.translator.client.close()
             config.cleanup_temp_files()
+
+
+@pytest.mark.parametrize("body_config", [False], indirect=True)
+def test_shared_translator_splits_recorded_term_usage_once(body_config):
+    main = body_config.translator
+    term = body_config.term_extraction_translator
+    assert main is term
+    main.token_count.inc(39)
+    main.prompt_token_count.inc(25)
+    main.completion_token_count.inc(14)
+    main.cache_hit_prompt_token_count.inc(8)
+    assert collect_token_usage(main, term, body_config.term_extraction_token_usage) == {
+        "main": {"total": 39, "prompt": 25, "completion": 14, "cache_hit_prompt": 8},
+    }
+    body_config.record_term_extraction_usage(12, 7, 5, 3)
+    assert collect_token_usage(main, term, body_config.term_extraction_token_usage) == {
+        "main": {"total": 27, "prompt": 18, "completion": 9, "cache_hit_prompt": 5},
+        "term": {"total": 12, "prompt": 7, "completion": 5, "cache_hit_prompt": 3},
+    }
+    assert main.get_token_usage()["total"] == 39
 
 
 @pytest.mark.parametrize("body_config", [False], indirect=True)

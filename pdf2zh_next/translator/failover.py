@@ -5,6 +5,7 @@ import json
 import re
 import threading
 import time
+from collections import Counter
 from pathlib import Path
 
 import httpx
@@ -25,8 +26,24 @@ from pdf2zh_next.translator.translator_impl.openai import _retry_delay
 
 ROUND_WAIT = 15.0
 _MARKERS = re.compile(
-    r"\{v\d+\}|\{\d+:[^{}\r\n]+\}|</?style\b[^>]*>|</?ref-[^>]+>"
+    r"\{v\d+\}|\{\d+:[^{}\r\n]*\}|</?(?:style\b|b\d+\b|ref-|(?:page|column)-break\b)[^>]*>"
 )
+
+
+def _group_markers(text):
+    tags = []
+    scopes = []
+    objects = Counter()
+    for marker in _MARKERS.findall(text):
+        if marker.startswith("{"):
+            objects[tuple(scopes), marker] += 1
+            continue
+        tags.append(marker)
+        if marker.startswith("</"):
+            scopes.pop()
+        elif not marker.endswith("/>"):
+            scopes.append(marker)
+    return tags, objects
 
 
 def _complete_batch(prompt, answer):
@@ -43,7 +60,7 @@ def _complete_batch(prompt, answer):
             if (
                 not isinstance(target, str)
                 or not target.strip()
-                or _MARKERS.findall(source) != _MARKERS.findall(target)
+                or _group_markers(source) != _group_markers(target)
             ):
                 return False
         return not expected

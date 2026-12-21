@@ -864,11 +864,13 @@ def test_pool_cli_does_not_load_ambient_provider_or_term_settings(
         ("{12:4}", "{12:5}"),
         ("{13:4}", ""),
         ("{13:4}", "{13:4}{13:4}"),
-        ("{12:4} 层，{13:4}", "{13:4} 层，{12:4}"),
+        ("{13:4} 个节点</style>", "个节点</style>{13:4}"),
         ("{14:−1.5 μm}", "{14:−1.5 mm}"),
         ("{v15}", ""),
         ("</style>", ""),
         ("<ref-0/>", ""),
+        ("{v15}", "<b4>{v15}</b4>"),
+        ("{v15}", "<page-break/>{v15}"),
     ],
 )
 def test_batch_recovery_requires_unchanged_markers(original, replacement):
@@ -880,6 +882,63 @@ def test_batch_recovery_requires_unchanged_markers(original, replacement):
     assert not _complete_batch(prompt, json.dumps([{"id": 0, "output": changed}]))
 
 
+@pytest.mark.parametrize(
+    "source,target,expected",
+    [
+        ("Read {31:U}.", "读取{31:U}。{32:}", False),
+        ("Enter the literal {32:}.", "输入字面值。", False),
+        ("Enter the literal {32:}.", "输入字面值{32:}。", True),
+    ],
+)
+def test_resume_preserves_the_count_of_empty_value_markers(source, target, expected):
+    prompt = "## Here is the input:\n" + json.dumps([{"id": 0, "input": source}])
+    answer = json.dumps([{"id": 0, "output": target}])
+    assert _complete_batch(prompt, answer) is expected
+
+
+def test_resume_keeps_conditions_with_their_clauses_in_translated_order():
+    source = "If {1:x > 0}, increase {2:U}. If {3:x < 0}, decrease {4:U}."
+    target = "当{3:x < 0}时减小{4:U}，当{1:x > 0}时增大{2:U}。"
+    prompt = "## Here is the input:\n" + json.dumps([{"id": 0, "input": source}])
+    assert _complete_batch(prompt, json.dumps([{"id": 0, "output": target}]))
+    for invalid in [target.replace("x < 0", "x > 0"), target.replace("4:U", "2:U")]:
+        assert not _complete_batch(prompt, json.dumps([{"id": 0, "output": invalid}]))
+
+
+def test_resume_can_move_a_condition_past_styled_prose_but_not_into_it():
+    source = "<style id='1'>Increase</style> {2:U} if {3:x > 0}."
+    prompt = "## Here is the input:\n" + json.dumps([{"id": 0, "input": source}])
+    translated = "当{3:x > 0}时<style id='1'>增大</style>{2:U}。"
+    moved = "当{3:x > 0}时<style id='1'>增大{2:U}</style>。"
+    assert _complete_batch(prompt, json.dumps([{"id": 0, "output": translated}]))
+    assert not _complete_batch(prompt, json.dumps([{"id": 0, "output": moved}]))
+
+
+def test_resume_keeps_markers_in_their_item_and_reference_span():
+    source = (
+        "<ref-part-0><ref-0/>{12:4} layers and {13:4} nodes</ref-part-0>"
+        "<ref-part-1><ref-1/>{14:U}</ref-part-1>"
+    )
+    target = (
+        "<ref-part-0><ref-0/>{13:4} 个节点和 {12:4} 层</ref-part-0>"
+        "<ref-part-1><ref-1/>{14:U}</ref-part-1>"
+    )
+    prompt = "## Here is the input:\n" + json.dumps(
+        [{"id": 0, "input": source}, {"id": 1, "input": "Use {15:U}."}]
+    )
+
+    def answer(reference, body):
+        return json.dumps([{"id": 1, "output": body}, {"id": 0, "output": reference}])
+
+    assert _complete_batch(prompt, answer(target, "使用{15:U}。"))
+    moved = target.replace("{14:U}", "").replace("{12:4}", "{12:4}{14:U}")
+    assert not _complete_batch(prompt, answer(moved, "使用{15:U}。"))
+    swapped = target.replace("{14:U}", "{15:U}")
+    assert not _complete_batch(prompt, answer(swapped, "使用{14:U}。"))
+    reordered = target.replace("<ref-0/>", "").replace("<ref-1/>", "<ref-1/><ref-0/>")
+    assert not _complete_batch(prompt, answer(reordered, "使用{15:U}。"))
+
+
 def test_resume_is_revalidated_before_cache_commit(pool, monkeypatch):
     from types import SimpleNamespace
 
@@ -888,8 +947,8 @@ def test_resume_is_revalidated_before_cache_commit(pool, monkeypatch):
     monkeypatch.setattr("pdf2zh_next.translator.failover.ROUND_WAIT", 0)
     providers = [candidate("a"), candidate("b")]
     calls = []
-    batch = '## Here is the input:\n[{"id":0,"input":"test {v1}"}]'
-    good = '[{"id":0,"output":"测试 {v1}"}]'
+    batch = '## Here is the input:\n[{"id":0,"input":"Use {v1} if {2:x > 0}."}]'
+    good = '[{"id":0,"output":"当{2:x > 0}时使用{v1}。"}]'
     params = {"request_json_mode": True}
 
     def serve(request):

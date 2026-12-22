@@ -28,6 +28,7 @@ ROUND_WAIT = 15.0
 _MARKERS = re.compile(
     r"\{v\d+\}|\{\d+:[^{}\r\n]*\}|</?(?:style\b|b\d+\b|ref-|(?:page|column)-break\b)[^>]*>"
 )
+_WORD_PART = r"[A-Za-z0-9\u00c0-\u02af\u0300-\u052f\u2070-\u209fµ_/∕·^′″]"
 
 
 def _group_markers(text):
@@ -46,6 +47,38 @@ def _group_markers(text):
     return tags, objects
 
 
+def _read_only_math(items):
+    expressions = set()
+    for item in items:
+        context = item.get("math_context", {})
+        for equation in context.get("equations", []):
+            expressions.update(equation["lines"])
+        expressions.update(context.get("inline", {}).values())
+        for symbol, definition in context.get("variables", {}).items():
+            expressions.update((f"{symbol}={definition}", f'"{symbol}":"{definition}"'))
+    return {"".join(value.split()) for value in expressions}
+
+
+def _copies_math(source, target, expressions):
+    if expressions:
+        original = "".join(_MARKERS.sub(" ", source).split())
+        translated = "".join(_MARKERS.sub(" ", target).split())
+        if any(translated.count(value) > original.count(value) for value in expressions):
+            return True
+    for marker in _MARKERS.finditer(target):
+        token = marker.group()
+        if not token.startswith("{") or ":" not in token or token.endswith(":}"):
+            continue
+        value = token.split(":", 1)[1][:-1]
+        before = target[: marker.start()].rstrip()
+        after = target[marker.end() :].lstrip()
+        if before.endswith(value) or after.startswith(value):
+            word = re.compile(rf"(?<!{_WORD_PART}){re.escape(value)}(?!{_WORD_PART})")
+            if len(word.findall(target)) > len(word.findall(source)):
+                return True
+    return False
+
+
 def _complete_batch(prompt, answer):
     """Conservative prefilter for interrupted batches. Rust still validates replay."""
     try:
@@ -54,13 +87,16 @@ def _complete_batch(prompt, answer):
         if not isinstance(outputs, list) or len(inputs) != len(outputs):
             return False
         expected = {item["id"]: item["input"] for item in inputs}
+        expressions = _read_only_math(inputs)
         for item in outputs:
             source = expected.pop(item["id"])
             target = item["output"]
             if (
-                not isinstance(target, str)
+                "math_context" in item
+                or not isinstance(target, str)
                 or not target.strip()
                 or _group_markers(source) != _group_markers(target)
+                or _copies_math(source, target, expressions)
             ):
                 return False
         return not expected

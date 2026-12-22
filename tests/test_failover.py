@@ -914,6 +914,92 @@ def test_resume_can_move_a_condition_past_styled_prose_but_not_into_it():
     assert not _complete_batch(prompt, json.dumps([{"id": 0, "output": moved}]))
 
 
+@pytest.mark.parametrize(
+    "extra",
+    ["P = Q/R", "P=Q/R", "r_(j)=g(h(z),w)", "{31:P}", "{v77}", "Q"],
+)
+def test_resume_ignores_context_markers_and_rejects_math_copies(extra):
+    item = {
+        "id": 0,
+        "input": "Use {v18} to compare {12:Q}.",
+        "math_context": {
+            "equations": [{"label": "(8)", "lines": ["P = Q/R"]}],
+            "inline": {"v18": "r_(j)=g(h(z),w)"},
+            "variables": {"Q": "the discharge in {31:P} and {v77}"},
+        },
+    }
+    prompt = "## Here is the input:\n" + json.dumps([item])
+    output = "比较{12:Q}时使用{v18}。"
+    answer = json.dumps([{"id": 0, "output": output}])
+    assert _complete_batch(prompt, answer)
+    copied = output.replace("{12:Q}", "{12:Q}" + extra)
+    assert not _complete_batch(prompt, json.dumps([{"id": 0, "output": copied}]))
+
+
+def test_resume_rejects_copied_values_without_equation_context():
+    prompt = '## Here is the input:\n[{"id":0,"input":"Measure {15:I} and {30:0.950}."}]'
+    for invalid in ["测量I{15:I}及{30:0.950}。", "测量{15:I}及{30:0.950}0.950。"]:
+        assert not _complete_batch(prompt, json.dumps([{"id": 0, "output": invalid}]))
+
+
+def test_resume_allows_original_literals_and_partial_word_matches():
+    source = "Use {9:U} and {10:m} then {11:U}. See U."
+    prompt = "## Here is the input:\n" + json.dumps([{"id": 0, "input": source}])
+    for translated in [
+        "GPU{9:U} with {11:U} Units and {10:m} m/s.",
+        "{11:U} U0 with {10:m} mm and {9:U} U_test.",
+        "先用{11:U}，后用{10:m}，再用{9:U} U。",
+    ]:
+        assert _complete_batch(prompt, json.dumps([{"id": 0, "output": translated}]))
+
+
+def test_resume_rejects_copy_from_another_items_context():
+    inputs = [
+        {"id": 0, "input": "Use {v7}.", "math_context": {"inline": {"v7": "f(g(u),v)"}}},
+        {"id": 1, "input": "Check the result."},
+    ]
+    prompt = "## Here is the input:\n" + json.dumps(inputs)
+    outputs = [{"id": 0, "output": "使用{v7}。"}, {"id": 1, "output": "核对结果 f(g(u),v)。"}]
+    assert not _complete_batch(prompt, json.dumps(outputs))
+    outputs[1] = {"id": 1, "output": "核对结果。", "math_context": inputs[0]["math_context"]}
+    assert not _complete_batch(prompt, json.dumps(outputs))
+
+
+def test_provider_switch_keeps_math_context_and_does_not_share_recovery(pool, monkeypatch):
+    monkeypatch.setattr("pdf2zh_next.translator.failover.ROUND_WAIT", 0)
+    calls = []
+    answer = '[{"id":0,"output":"使用{v18}。"}]'
+
+    def serve(request):
+        body = json.loads(request.content)
+        prompt = body["messages"][-1]["content"]
+        if prompt == "fail":
+            return httpx.Response(503)
+        if not prompt.startswith("## Here is the input:"):
+            return reply()
+        calls.append((body["model"], prompt))
+        if body["model"] == "first":
+            return httpx.Response(503)
+        return reply(answer)
+
+    providers = [candidate("first"), candidate("second")]
+    translator = pool(providers, serve)
+    params = {"request_json_mode": True}
+    item = {"id": 0, "input": "Use {v18}."}
+    for expression in ["f(g(u),v)", "f(g(v),u)"]:
+        item["math_context"] = {"inline": {"v18": expression}}
+        prompt = "## Here is the input:\n" + json.dumps([item])
+        assert translator.do_llm_translate(prompt, params) == answer
+    assert [model for model, _ in calls] == ["first", "second", "second"]
+    assert calls[0][1] == calls[1][1] != calls[2][1]
+    with pytest.raises(RuntimeError, match="EXHAUSTED"):
+        translator.do_llm_translate("fail", params)
+    resumed = pool(providers, serve)
+    for _, request in calls[1:]:
+        assert resumed.do_llm_translate(request, params) == answer
+    assert len(calls) == 3
+
+
 def test_resume_keeps_markers_in_their_item_and_reference_span():
     source = (
         "<ref-part-0><ref-0/>{12:4} layers and {13:4} nodes</ref-part-0>"

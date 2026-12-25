@@ -882,6 +882,154 @@ def test_batch_recovery_requires_unchanged_markers(original, replacement):
     assert not _complete_batch(prompt, json.dumps([{"id": 0, "output": changed}]))
 
 
+def test_resume_keeps_formula_occurrences_in_their_input_and_style_scope():
+    left, right = '<f id="166">1</f>', '<f id="170">1</f>'
+    symbol = '<f id="171">RI₁</f>'
+    condition = '<f id="172">a &lt; b &amp; c &gt; d &amp;lt; {v9}</f>'
+    inputs = [
+        {"id": 0, "input": f"Figure {left} and Table {right}. <eq/>"},
+        {"id": 1, "input": f"<style id='2'>Measure {symbol}</style> if {condition}."},
+    ]
+    prompt = "## Here is the input:\n" + json.dumps(inputs)
+    figures = f"表{right}和图{left}。<eq/>"
+    measure = f"若{condition}，<style id='2'>测量{symbol}</style>。"
+
+    def answer(first, second):
+        return json.dumps([{"id": 1, "output": second}, {"id": 0, "output": first}])
+
+    assert _complete_batch(prompt, answer(figures, measure))
+    assert not _complete_batch(prompt, answer(figures.replace(left, right), measure))
+    assert not _complete_batch(
+        prompt, answer(figures.replace(left, symbol), measure.replace(symbol, left))
+    )
+    outside = f"若{condition}，<style id='2'>测量</style>{symbol}。"
+    assert not _complete_batch(prompt, answer(figures, outside))
+
+
+@pytest.mark.parametrize(
+    "replacement",
+    [
+        "",
+        '<f id="2">RI₁</f>' * 2,
+        '<f id="3">RI₁</f>',
+        '<f id="2">RI1</f>',
+        '<f id="2">RI₁ </f>',
+        '<f id="2"></f>',
+        '<f id="02">RI₁</f>',
+        '<f id="2" extra="x">RI₁</f>',
+        "<f id='2'>RI₁</f>",
+        '<f id="2">RI₁',
+        '<f id="2"><f id="2">RI₁</f></f>',
+        '<f id="2">RI₁</f></f>',
+        '<f id="2">RI₁</f><f id="3"',
+        '<f id="2">RI₁</f><g>x</g>',
+        '<f id="2">RI₁</f><!-- hidden -->',
+        '<f id="2">RI₁</f>< f id="3">',
+        '<f id="2">RI₁</f><eq id="1"/>',
+        '<f id="2">RI₁</f>RI₁',
+        "{2:RI₁}",
+    ],
+)
+def test_resume_rejects_damaged_or_copied_formula_blocks(replacement):
+    source = 'Read <f id="2">RI₁</f>.'
+    prompt = "## Here is the input:\n" + json.dumps([{"id": 0, "input": source}])
+    answer = json.dumps([{"id": 0, "output": f"读取{replacement}。"}])
+    assert not _complete_batch(prompt, answer)
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        '<f id="0">x</f>',
+        '<f id="01">x</f>',
+        '<f id="１">x</f>',
+        '<f id="1"> </f>',
+        '<f id="1">x & y</f>',
+        '<f id="1">x &copy; y</f>',
+        '<f id="1">x</f><f id="1">y</f>',
+        '<f id="1" other="x">x</f>',
+    ],
+)
+def test_resume_does_not_replay_malformed_formula_input_even_if_echoed(invalid):
+    prompt = "## Here is the input:\n" + json.dumps([{"id": 0, "input": invalid}])
+    assert not _complete_batch(prompt, json.dumps([{"id": 0, "output": invalid}]))
+
+
+def test_resume_rejects_a_formula_id_shared_by_two_input_items():
+    marker = '<f id="2">RI₁</f>'
+    inputs = [{"id": i, "input": f"Read {marker}."} for i in (0, 1)]
+    prompt = "## Here is the input:\n" + json.dumps(inputs)
+    answer = [{"id": i, "output": f"读取{marker}。"} for i in (0, 1)]
+    assert not _complete_batch(prompt, json.dumps(answer))
+
+
+def test_resume_does_not_exchange_same_value_formulas_between_unstyled_items():
+    first, second = '<f id="1">1</f>', '<f id="2">1</f>'
+    inputs = [
+        {"id": 0, "input": f"Figure {first}."},
+        {"id": 1, "input": f"Table {second}."},
+    ]
+    prompt = "## Here is the input:\n" + json.dumps(inputs)
+    swapped = [
+        {"id": 0, "output": f"图{second}。"},
+        {"id": 1, "output": f"表{first}。"},
+    ]
+    assert not _complete_batch(prompt, json.dumps(swapped))
+
+
+@pytest.mark.parametrize("wrong_id", [False, 0.0])
+def test_resume_requires_the_original_json_item_id_type(wrong_id):
+    marker = '<f id="1">1</f>'
+    prompt = "## Here is the input:\n" + json.dumps(
+        [{"id": 0, "input": f"Figure {marker}."}]
+    )
+    answer = json.dumps([{"id": wrong_id, "output": f"图{marker}。"}])
+    assert not _complete_batch(prompt, answer)
+
+
+def test_resume_allows_an_ordinary_comparison_with_a_function_named_f():
+    prompt = "## Here is the input:\n" + json.dumps(
+        [{"id": 0, "input": "Use {v7} if x < f(y)."}]
+    )
+    answer = json.dumps([{"id": 0, "output": "若 x < f(y)，使用{v7}。"}])
+    assert _complete_batch(prompt, answer)
+
+
+def test_pool_discards_damaged_formula_recovery_and_requests_the_batch_again(pool):
+    from hashlib import sha256
+
+    prompt = "## Here is the input:\n" + json.dumps(
+        [{"id": 0, "input": 'Read <f id="2">RI₁</f>.'}]
+    )
+    good = json.dumps([{"id": 0, "output": '读取<f id="2">RI₁</f>。'}])
+    damaged = json.dumps([{"id": 0, "output": "读取RI₁。"}])
+
+    def serve(request):
+        text = json.loads(request.content)["messages"][-1]["content"]
+        return reply(good if text == prompt else "ok")
+
+    translator = pool([candidate("a"), candidate("b")], serve)
+    translator._recovery.set(sha256(prompt.encode()).hexdigest(), damaged)
+    assert translator.do_llm_translate(prompt, {"request_json_mode": True}) == good
+
+
+def test_resume_counts_display_equations_per_item_with_legacy_markers():
+    inputs = [
+        {"id": 0, "input": "See <eq/> then <eq/> and {v1}."},
+        {"id": 1, "input": "See {2:x < 0}."},
+    ]
+    prompt = "## Here is the input:\n" + json.dumps(inputs)
+    outputs = [
+        {"id": 0, "output": "参见<eq/>、<eq/>和{v1}。"},
+        {"id": 1, "output": "见{2:x < 0}。"},
+    ]
+    assert _complete_batch(prompt, json.dumps(outputs))
+    outputs[0]["output"] = "参见<eq/>和{v1}。"
+    assert not _complete_batch(prompt, json.dumps(outputs))
+    outputs[1]["output"] += "<eq/>"
+    assert not _complete_batch(prompt, json.dumps(outputs))
+
+
 @pytest.mark.parametrize(
     "source,target,expected",
     [

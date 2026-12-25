@@ -6,6 +6,7 @@ import re
 import threading
 import time
 from collections import Counter
+from html import unescape
 from pathlib import Path
 
 import httpx
@@ -26,17 +27,29 @@ from pdf2zh_next.translator.translator_impl.openai import _retry_delay
 
 ROUND_WAIT = 15.0
 _MARKERS = re.compile(
-    r"\{v\d+\}|\{\d+:[^{}\r\n]*\}|</?(?:style\b|b\d+\b|ref-|(?:page|column)-break\b)[^>]*>"
+    # Consume the complete escaped value before looking for any legacy markers.
+    r'<f id="(?P<fid>[1-9][0-9]*)">(?P<value>(?:[^<>&]|&(?:amp|lt|gt);)+)</f>'
+    r"|<eq/>|\{v\d+\}|\{\d+:[^{}\r\n]*\}"
+    r"|</?(?:style\b|b\d+\b|ref-|(?:page|column)-break\b)[^<>]*>"
+    r"|(?P<invalid><(?:\s*(?:/\s*)?(?i:f|eq)(?=[\s/>]|$)|/?[^\W\d][^<>]*>|[!?]))"
 )
 _WORD_PART = r"[A-Za-z0-9\u00c0-\u02af\u0300-\u052f\u2070-\u209fµ_/∕·^′″]"
 
 
-def _group_markers(text):
+def _group_markers(text, formula_ids):
     tags = []
     scopes = []
     objects = Counter()
-    for marker in _MARKERS.findall(text):
-        if marker.startswith("{"):
+    for match in _MARKERS.finditer(text):
+        if match["invalid"]:
+            raise ValueError("Unknown or malformed tag")
+        marker = match.group()
+        if fid := match["fid"]:
+            if fid in formula_ids or not match["value"].strip():
+                raise ValueError("Duplicate or empty formula")
+            formula_ids.add(fid)
+        if fid or marker == "<eq/>" or marker.startswith("{"):
+            # A complete block can move within its scope. Never match by value alone.
             objects[tuple(scopes), marker] += 1
             continue
         tags.append(marker)
@@ -67,9 +80,12 @@ def _copies_math(source, target, expressions):
             return True
     for marker in _MARKERS.finditer(target):
         token = marker.group()
-        if not token.startswith("{") or ":" not in token or token.endswith(":}"):
+        if marker["fid"]:
+            value = unescape(marker["value"])
+        elif token.startswith("{") and ":" in token and not token.endswith(":}"):
+            value = token.split(":", 1)[1][:-1]
+        else:
             continue
-        value = token.split(":", 1)[1][:-1]
         before = target[: marker.start()].rstrip()
         after = target[marker.end() :].lstrip()
         if before.endswith(value) or after.startswith(value):
@@ -86,16 +102,19 @@ def _complete_batch(prompt, answer):
         outputs = json.loads(answer)
         if not isinstance(outputs, list) or len(inputs) != len(outputs):
             return False
-        expected = {item["id"]: item["input"] for item in inputs}
+        # Python considers False, 0 and 0.0 equal. JSON item IDs are type-sensitive.
+        expected = {(type(item["id"]), item["id"]): item["input"] for item in inputs}
         expressions = _read_only_math(inputs)
+        source_ids, target_ids = set(), set()
         for item in outputs:
-            source = expected.pop(item["id"])
+            source = expected.pop((type(item["id"]), item["id"]))
             target = item["output"]
             if (
                 "math_context" in item
                 or not isinstance(target, str)
                 or not target.strip()
-                or _group_markers(source) != _group_markers(target)
+                or _group_markers(source, source_ids)
+                != _group_markers(target, target_ids)
                 or _copies_math(source, target, expressions)
             ):
                 return False

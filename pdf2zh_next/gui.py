@@ -2,6 +2,7 @@ import asyncio
 import cgi
 import csv
 import io
+import json
 import logging
 import shutil
 import tempfile
@@ -19,6 +20,7 @@ import yaml
 from babeldoc import __version__ as babeldoc_version
 from gradio_i18n import Translate
 from gradio_pdf import PDF
+from langcodes import Language
 
 from pdf2zh_next import __version__
 from pdf2zh_next.config import ConfigManager
@@ -61,6 +63,10 @@ __gui_term_service_arg_names = []
 LLM_support_index_map = {}
 
 
+def _gui_error(message: str) -> gr.Error:
+    return gr.Error(message, title=_("Error"))
+
+
 def _field_gui_extra(field) -> dict:
     return (field.json_schema_extra or {}).get("gui", {})
 
@@ -98,11 +104,19 @@ def _gui_field_value(field, value):
     return gui_extra.get("default_on_show", value)
 
 
+def _gui_choices(choices):
+    # Only labels are localized. Persist the backend's original values, including None.
+    return [
+        (_(choice[0]), choice[1]) if isinstance(choice, tuple) else (_(choice), choice)
+        for choice in choices
+    ]
+
+
 def _gui_field_update(field, visible: bool, current_value=None):
     gui_extra = _field_gui_extra(field)
     update_kwargs = {"visible": visible}
     if "choices" in gui_extra:
-        update_kwargs["choices"] = gui_extra["choices"]
+        update_kwargs["choices"] = _gui_choices(gui_extra["choices"])
     if "default_on_show" in gui_extra or gui_extra.get("preserve_current_value"):
         update_kwargs["value"] = _gui_field_value(field, current_value)
     return gr.update(**update_kwargs)
@@ -371,12 +385,12 @@ def download_with_limit(url: str, save_path: str, size_limit: int = None) -> str
         # Use a unique destination path to avoid overwriting existing files
         file_path = _get_unique_dest_path(save_path, filename)
         if not file_path.resolve().is_relative_to(save_path):
-            raise gr.Error("Invalid filename")
+            raise _gui_error(_("Invalid filename"))
         with file_path.open("wb") as file:
             for chunk in response.iter_content(chunk_size=chunk_size):
                 total_size += len(chunk)
                 if size_limit and total_size > size_limit:
-                    raise gr.Error("Exceeds file size limit")
+                    raise _gui_error(_("Exceeds file size limit"))
                 file.write(chunk)
     return file_path
 
@@ -436,16 +450,18 @@ def _prepare_input_file(
 
         if not prepared_files:
             # Still nothing prepared: propagate original error
-            raise gr.Error("No file input provided")
+            raise _gui_error(_("No file input provided"))
 
     else:
         if not link_input:
-            raise gr.Error("No link input provided")
+            raise _gui_error(_("No link input provided"))
         try:
             file_path = download_with_limit(link_input, output_dir)
             prepared_files.append(Path(file_path))
+        except gr.Error:
+            raise
         except Exception as e:
-            raise gr.Error(f"Error downloading file: {e}") from e
+            raise _gui_error(_("Error downloading file: {error}").format(error=e)) from e
 
     return prepared_files
 
@@ -459,43 +475,26 @@ def _validate_rate_limit_inputs(
     Returns:
         tuple: (is_valid, error_message)
     """
+
+    def is_integer_at_least(value, minimum):
+        return (
+            type(value) in (int, float)
+            and value >= minimum
+            and (isinstance(value, int) or value.is_integer())
+        )
+
     if true_rate_limit_mode == "RPM":
-        rpm = inputs.get("rpm_input", 0)
-        if not isinstance(rpm, int | float) or rpm <= 0:
-            return False, "RPM must be a positive integer"
-
-        if isinstance(rpm, float):
-            if not rpm.is_integer():
-                return False, "RPM must be a positive integer"
-
+        if not is_integer_at_least(inputs.get("rpm_input"), 1):
+            return False, _("RPM must be a positive integer")
     elif true_rate_limit_mode == "Concurrent Threads":
-        threads = inputs.get("concurrent_threads", 0)
-        if not isinstance(threads, int | float) or threads <= 0:
-            return False, "Concurrent threads must be a positive integer"
-
-        if isinstance(threads, float):
-            if not threads.is_integer():
-                return False, "Concurrent threads must be a positive integer"
-
+        if not is_integer_at_least(inputs.get("concurrent_threads"), 1):
+            return False, _("Concurrent threads must be a positive integer")
     elif true_rate_limit_mode == "Custom":
-        qps = inputs.get("custom_qps", 0)
+        if not is_integer_at_least(inputs.get("custom_qps"), 1):
+            return False, _("QPS must be a positive integer")
         pool_workers = inputs.get("custom_pool_workers")
-
-        if not isinstance(qps, int | float) or qps <= 0:
-            return False, "QPS must be a positive integer"
-
-        if isinstance(qps, float):
-            if not qps.is_integer():
-                return False, "QPS must be a positive integer"
-
-        if pool_workers is not None and (
-            not isinstance(pool_workers, int | float) or pool_workers < 0
-        ):
-            return False, "Pool workers must be a non-negative integer"
-
-        if isinstance(pool_workers, float):
-            if not pool_workers.is_integer():
-                return False, "Pool workers must be a non-negative integer"
+        if pool_workers is not None and not is_integer_at_least(pool_workers, 0):
+            return False, _("Pool workers must be a non-negative integer")
 
     return True, ""
 
@@ -903,27 +902,55 @@ def _build_translate_settings(
         temp_settings.validate_settings()
         return temp_settings
     except ValueError as e:
-        raise gr.Error(f"Invalid settings: {e}") from e
+        raise _gui_error(_("Invalid settings: {error}").format(error=e)) from e
+
+
+def _parse_glossary(data: bytes) -> tuple[str, list[list[str]]]:
+    """Validate the same CSV for both the two-column preview and BabelDOC."""
+    try:
+        try:
+            text = data.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            encoding = chardet.detect(data).get("encoding")
+            if not encoding:
+                raise
+            text = data.decode(encoding)
+        reader = csv.DictReader(io.StringIO(text, newline=""), strict=True)
+        headers = reader.fieldnames or []
+        if headers.count("source") != 1 or headers.count("target") != 1:
+            raise ValueError
+        rows = []
+        for row in reader:
+            source, target = row["source"], row["target"]
+            if None in row or not (source or "").strip() or not (target or "").strip():
+                raise ValueError
+            rows.append([source, target])
+        if not rows:
+            raise ValueError
+    except (ValueError, LookupError, csv.Error) as exc:
+        raise _gui_error(
+            _("Use a CSV file with source and target columns and at least one complete entry.")
+        ) from exc
+    return text, rows
 
 
 def _build_glossary_list(glossary_file, service_name=None):
-    if not LLM_support_index_map.get(service_name, False):
+    if not LLM_support_index_map.get(service_name, False) or not glossary_file:
         return None
+    # Validate the complete batch before creating any temporary files.
+    contents = [_parse_glossary(data)[0] for data in glossary_file]
     glossary_list = []
-    if glossary_file is None:
-        return None
-    for file in glossary_file:
-        try:
-            f = io.StringIO(file.decode(chardet.detect(file)["encoding"]))
+    try:
+        for text in contents:
             with tempfile.NamedTemporaryFile(
-                mode="w", delete=False, suffix=".csv"
+                mode="w", encoding="utf-8-sig", newline="", delete=False, suffix=".csv"
             ) as temp_file:
-                temp_file.write(f.getvalue())
-                f.close()
-            glossary_list.append(temp_file.name)
-        except (UnicodeDecodeError, csv.Error, KeyError) as e:
-            logger.error(f"Error processing glossary file: {e}")
-            gr.Error(f"Failed to process glossary file: {e}")
+                glossary_list.append(temp_file.name)
+                temp_file.write(text)
+    except OSError as exc:
+        for path in glossary_list:
+            Path(path).unlink(missing_ok=True)
+        raise _gui_error(_("Failed to process glossary file: {error}").format(error=exc)) from exc
     return ",".join(glossary_list)
 
 
@@ -1073,7 +1100,7 @@ async def _run_translation_task(
                 "progress_end",
             ):
                 # Update progress bar
-                desc = event["stage"]
+                desc = _(event["stage"])
                 progress_value = event["overall_progress"] / 100.0
                 part_index = event["part_index"]
                 total_parts = event["total_parts"]
@@ -1095,8 +1122,10 @@ async def _run_translation_task(
                 break
             elif event["type"] == "error":
                 # Handle error event
-                error_msg = event.get("error", "Unknown error")
-                raise gr.Error(f"Translation error: {error_msg}")
+                error_msg = event.get("error", _("Unknown error"))
+                raise _gui_error(
+                    _("Translation error: {error}").format(error=error_msg)
+                )
     except asyncio.CancelledError:
         # Handle task cancellation - let translate_file handle the UI updates
         logger.info(
@@ -1106,7 +1135,9 @@ async def _run_translation_task(
     except TranslationError as e:
         # Handle structured translation errors
         logger.error(f"Translation error: {e}")
-        raise gr.Error(f"Translation error: {e.message}") from e
+        raise _gui_error(
+            _("Translation error: {error}").format(error=e.message)
+        ) from e
     except gr.Error as e:
         # Handle Gradio errors
         logger.error(f"Gradio error: {e}")
@@ -1114,7 +1145,7 @@ async def _run_translation_task(
     except Exception as e:
         # Handle other exceptions
         logger.error(f"Error in _run_translation_task: {e}", exc_info=True)
-        raise gr.Error(f"Translation failed: {e}") from e
+        raise _gui_error(_("Translation failed: {error}").format(error=e)) from e
 
     return mono_path, dual_path, glossary_path, token_usage
 
@@ -1219,7 +1250,7 @@ async def translate_files(
             gr.update(visible=bool(current_res["mono"])),
             gr.update(visible=bool(current_res["dual"])),
             gr.update(visible=bool(current_res["glossary"])),
-            gr.update(visible=True, value="## Processing..."),  # Title
+            gr.update(visible=True, value=_("## Processing...")),  # Title
             gr.update(
                 choices=choices, value=preview_file_key, visible=True
             ),  # Result Selector
@@ -1378,7 +1409,9 @@ async def translate_files(
         progress(1.0, desc=_("All translations complete!"))
 
         # Final UI State
-        token_info = f"\n\n**Total Token Usage:** Total {all_token_usage['total']} (Prompt {all_token_usage['prompt']}, Cache Hit {all_token_usage['cache_hit_prompt']}, Completion {all_token_usage['completion']})"
+        token_info = "\n\n" + _(
+            "**Total token usage** {total} (input {prompt}, cached input {cache_hit_prompt}, output {completion})"
+        ).format(**all_token_usage)
 
         # Determine final preview (last file processed or first)
         last_file_key = state["file_order"][-1] if state["file_order"] else None
@@ -1448,7 +1481,7 @@ async def translate_files(
         )
 
     except asyncio.CancelledError:
-        gr.Info(_("Translation cancelled"))
+        gr.Info(_("Translation cancelled"), title=_("Info"))
         state["uploaded_files"] = []
         yield (
             None,
@@ -1471,9 +1504,11 @@ async def translate_files(
             None,
             gr.update(value="", visible=False),
         )
+    except gr.Error:
+        raise
     except Exception as e:
         logger.exception(f"Error in translate_files: {e}")
-        raise gr.Error(f"Translation failed: {e}") from e
+        raise _gui_error(_("Translation failed: {error}").format(error=e)) from e
     finally:
         state["current_task"] = None
 
@@ -1857,12 +1892,18 @@ def save_config(
     # Prepare output directory
     output_dir = Path("pdf2zh_files")
 
-    _build_translate_settings(
-        settings.clone(), config_fake_pdf_path, output_dir, SaveMode.always, ui_inputs
-    )
+    try:
+        _build_translate_settings(
+            settings.clone(), config_fake_pdf_path, output_dir, SaveMode.always, ui_inputs
+        )
+    except ValueError as exc:
+        raise _gui_error(_("Invalid settings: {error}").format(error=exc)) from exc
 
     # Show success message
-    gr.Info(_("Configuration saved to: {path}").format(path=DEFAULT_CONFIG_FILE))
+    gr.Info(
+        _("Configuration saved to: {path}").format(path=DEFAULT_CONFIG_FILE),
+        title=_("Info"),
+    )
 
 
 # Custom theme definition
@@ -1887,7 +1928,7 @@ custom_css = """
     .env-success {color: #559900 !important;}
 
     /* SiliconFlow logo: 添加白色背景，确保在深色模式下清晰可见 */
-    img[alt="Powered By SiliconFlow"] {
+    img[src$="powered_by_siliconflow_light.png"] {
         background-color: #ffffff !important;
         padding: 4px !important;
         border-radius: 4px !important;
@@ -2359,23 +2400,54 @@ if not config_fake_pdf_path.exists():
         f.flush()
 
 
-tech_details_string = f"""
-                    <summary>Technical details</summary>
-                    - ⭐ Star at GitHub: <a href="https://github.com/PDFMathTranslate-next/PDFMathTranslate-next">PDFMathTranslate-next/PDFMathTranslate-next</a><br>
-                    - BabelDOC: <a href="https://github.com/funstory-ai/BabelDOC">funstory-ai/BabelDOC</a><br>
-                    - GUI by: <a href="https://github.com/reycn">Rongxin</a> & <a href="https://github.com/hellofinch">hellofinch</a> & <a href="https://github.com/awwaawwa">awwaawwa</a> & <a href="https://github.com/zfb132">zfb132</a><br>
-                    - pdf2zh Version: {__version__} <br>
-                    - BabelDOC Version: {babeldoc_version}<br>
-                    - Free translation service provided by <a href="https://siliconflow.cn/" target="_blank" style="text-decoration: none;">SiliconFlow</a><br>
-                    <a href="https://siliconflow.cn/" target="_blank" style="text-decoration: none;">
-                        <img src="/gradio_api/file={logo_path}" alt="Powered By SiliconFlow" style="height: 40px; margin-top: 10px; background-color: #ffffff; padding: 4px; border-radius: 4px;">
-                    </a>
-                    <br>
-                """
-update_current_languages(settings.gui_settings.ui_lang)
+def _load_gui_translations():
+    translations = get_translation_dic(translation_file_path)
+    # Keep script/region distinctions in the labels without changing API codes.
+    display_codes = {
+        "zh-CN": "zh-Hans", "zh-HK": "zh-Hant-HK", "zh-TW": "zh-Hant-TW",
+        "kk": "kk-Latn", "ku": "ku-Latn", "sr": "sr-Cyrl", "mn": "mn-Cyrl",
+    }
+    for lang, messages in translations.items():
+        locale = "zh-Hant" if lang == "zh-TW" else lang
+        for name, code in lang_map.items():
+            messages[name] = (
+                name if lang == "en"
+                else Language.get(display_codes.get(code, code)).display_name(locale)
+            )
+    return translations
+
+
+def _technical_details(messages):
+    return f"""
+<summary>{messages["Technical details"]}</summary>
+- ⭐ {messages["Star on GitHub"]} <a href="https://github.com/PDFMathTranslate-next/PDFMathTranslate-next">PDFMathTranslate-next/PDFMathTranslate-next</a><br>
+- BabelDOC <a href="https://github.com/funstory-ai/BabelDOC">funstory-ai/BabelDOC</a><br>
+- {messages["GUI by"]} <a href="https://github.com/reycn">Rongxin</a> & <a href="https://github.com/hellofinch">hellofinch</a> & <a href="https://github.com/awwaawwa">awwaawwa</a> & <a href="https://github.com/zfb132">zfb132</a><br>
+- {messages["pdf2zh Version"]} {__version__}<br>
+- {messages["BabelDOC Version"]} {babeldoc_version}<br>
+- {messages["Free translation service provided by [SiliconFlow](https://siliconflow.cn)"]}<br>
+<a href="https://siliconflow.cn/" target="_blank" style="text-decoration: none;">
+    <img src="/gradio_api/file={logo_path}" alt="{messages["Powered by SiliconFlow"]}" style="height: 40px; margin-top: 10px; background-color: #ffffff; padding: 4px; border-radius: 4px;">
+</a>
+"""
+
+
+def _glossary_headers(messages):
+    return [messages["source"], messages["target"]]
+
+
+def _localized_details(lang, rows):
+    # gradio-i18n only tracks scalar strings and choices. The table also stores
+    # headers in its serialized value, so refresh it without losing user data.
+    messages = gui_translations.get(lang, default_messages)
+    return gr.update(headers=_glossary_headers(messages), value=rows), _technical_details(messages)
+
+
+gui_translations = _load_gui_translations()
+default_messages = gui_translations.get(settings.gui_settings.ui_lang, gui_translations["en"])
 # The following code creates the GUI
 with gr.Blocks(
-    title="PDFMathTranslate - PDF Translation with preserved formats",
+    title=default_messages["PDFMathTranslate - PDF Translation with preserved formats"],
     theme=gr.themes.Default(
         primary_hue=custom_blue, spacing_size="md", radius_size="lg"
     ),
@@ -2387,8 +2459,8 @@ with gr.Blocks(
         value=settings.gui_settings.ui_lang,
         render=False,
     )
-    with Translate(get_translation_dic(translation_file_path), lang_selector):
-        gr.Markdown("# [PDFMathTranslate Next](https://pdf2zh-next.com)")
+    with Translate(gui_translations, lang_selector):
+        gr.Markdown(_("# [PDFMathTranslate Next](https://pdf2zh-next.com)"))
 
         translation_engine_arg_inputs = []
         detail_text_inputs = []
@@ -2419,8 +2491,8 @@ with gr.Blocks(
                         with gr.Column(scale=1):
                             gr.Markdown(_("## File(s)"), elem_classes=["tab-title"])
                             file_type = gr.Radio(
-                                choices=[("File(s)", "File"), ("Link", "Link")],
-                                label="Type",
+                                choices=[(_("File(s)"), "File"), (_("Link"), "Link")],
+                                label=_("Type"),
                                 value="File",
                             )
                             file_input = gr.File(
@@ -2448,7 +2520,7 @@ with gr.Blocks(
                             with gr.Row(elem_classes=["lang-row"]):
                                 lang_from = gr.Dropdown(
                                     label=_("Translate from"),
-                                    choices=list(lang_map.keys()),
+                                    choices=[(_(name), name) for name in lang_map],
                                     value=default_lang_from,
                                 )
                                 # 交换语言按钮：放在两个下拉框之间
@@ -2460,7 +2532,7 @@ with gr.Blocks(
                                 )
                                 lang_to = gr.Dropdown(
                                     label=_("Translate to"),
-                                    choices=list(lang_map.keys()),
+                                    choices=[(_(name), name) for name in lang_map],
                                     value=default_lang_to,
                                 )
 
@@ -2591,8 +2663,8 @@ with gr.Blocks(
                                     )
                                     if gui_extra.get("widget") == "dropdown":
                                         field_input = gr.Dropdown(
-                                            label=field.description,
-                                            choices=gui_extra["choices"],
+                                            label=_(field.description),
+                                            choices=_gui_choices(gui_extra["choices"]),
                                             value=_gui_field_value(field, value),
                                             interactive=True,
                                             visible=field_visible,
@@ -2605,7 +2677,7 @@ with gr.Blocks(
                                     ):
                                         if field_name in GUI_PASSWORD_FIELDS:
                                             field_input = gr.Textbox(
-                                                label=field.description,
+                                                label=_(field.description),
                                                 value=value,
                                                 interactive=True,
                                                 type="password",
@@ -2613,14 +2685,14 @@ with gr.Blocks(
                                             )
                                         else:
                                             field_input = gr.Textbox(
-                                                label=field.description,
+                                                label=_(field.description),
                                                 value=value,
                                                 interactive=True,
                                                 visible=field_visible,
                                             )
                                     elif type_hint is bool or bool in type_args:
                                         field_input = gr.Checkbox(
-                                            label=field.description,
+                                            label=_(field.description),
                                             value=value,
                                             interactive=True,
                                             visible=field_visible,
@@ -2662,15 +2734,17 @@ with gr.Blocks(
                     with gr.Group() as rate_limit_settings:
                         rate_limit_mode = gr.Radio(
                             choices=[
-                                ("RPM (Requests Per Minute)", "RPM"),
-                                ("Concurrent Requests", "Concurrent Threads"),
-                                ("Custom", "Custom"),
+                                (_("RPM (Requests Per Minute)"), "RPM"),
+                                (_("Concurrent Requests"), "Concurrent Threads"),
+                                (_("Custom"), "Custom"),
                             ],
-                            label="Rate Limit Mode",
+                            label=_("Rate Limit Mode"),
                             value="Custom",
                             interactive=True,
                             visible=False,
-                            info="Select the rate limit mode that best suits your API provider, system will automatically convert the rate limiting values of RPM or Concurrent Requests to QPS and Pool Max Workers when you click the Translate button",
+                            info=_(
+                                "Select the rate limit mode that best suits your API provider, system will automatically convert the rate limiting values of RPM or Concurrent Requests to QPS and Pool Max Workers when you click the Translate button"
+                            ),
                         )
 
                         rpm_input = gr.Number(
@@ -2748,7 +2822,12 @@ with gr.Blocks(
                                     )
                                 ]
                                 + [
-                                    metadata.translate_engine_type
+                                    # gradio-i18n 0.3.4 skips choices when only
+                                    # index 0 is marked for translation.
+                                    (
+                                        _(metadata.translate_engine_type),
+                                        metadata.translate_engine_type,
+                                    )
                                     for metadata in TERM_EXTRACTION_ENGINE_METADATA
                                 ],
                                 value="Follow main translation engine",
@@ -2813,8 +2892,8 @@ with gr.Blocks(
 
                                         if gui_extra.get("widget") == "dropdown":
                                             field_input = gr.Dropdown(
-                                                label=field.description,
-                                                choices=gui_extra["choices"],
+                                                label=_(field.description),
+                                                choices=_gui_choices(gui_extra["choices"]),
                                                 value=_gui_field_value(field, value),
                                                 interactive=True,
                                                 visible=field_visible,
@@ -2827,7 +2906,7 @@ with gr.Blocks(
                                         ):
                                             if base_name in GUI_PASSWORD_FIELDS:
                                                 field_input = gr.Textbox(
-                                                    label=field.description,
+                                                    label=_(field.description),
                                                     value=value,
                                                     interactive=True,
                                                     type="password",
@@ -2835,14 +2914,14 @@ with gr.Blocks(
                                                 )
                                             else:
                                                 field_input = gr.Textbox(
-                                                    label=field.description,
+                                                    label=_(field.description),
                                                     value=value,
                                                     interactive=True,
                                                     visible=field_visible,
                                                 )
                                         elif type_hint is bool or bool in type_args:
                                             field_input = gr.Checkbox(
-                                                label=field.description,
+                                                label=_(field.description),
                                                 value=value,
                                                 interactive=True,
                                                 visible=field_visible,
@@ -2885,11 +2964,11 @@ with gr.Blocks(
 
                             term_rate_limit_mode = gr.Radio(
                                 choices=[
-                                    ("RPM (Requests Per Minute)", "RPM"),
-                                    ("Concurrent Requests", "Concurrent Threads"),
-                                    ("Custom", "Custom"),
+                                    (_("RPM (Requests Per Minute)"), "RPM"),
+                                    (_("Concurrent Requests"), "Concurrent Threads"),
+                                    (_("Custom"), "Custom"),
                                 ],
-                                label="Term rate limit mode",
+                                label=_("Term rate limit mode"),
                                 value="Custom",
                                 interactive=True,
                             )
@@ -2940,12 +3019,12 @@ with gr.Blocks(
 
                     page_range = gr.Radio(
                         choices=[
-                            ("All", "All"),
-                            ("First", "First"),
-                            ("First 5 pages", "First 5 pages"),
-                            ("Range", "Range"),
+                            (_("All"), "All"),
+                            (_("First"), "First"),
+                            (_("First 5 pages"), "First 5 pages"),
+                            (_("Range"), "Range"),
                         ],
-                        label="Pages",
+                        label=_("Pages"),
                         value="All",
                     )
 
@@ -2991,10 +3070,10 @@ with gr.Blocks(
 
                     watermark_output_mode = gr.Radio(
                         choices=[
-                            ("Watermarked", "Watermarked"),
-                            ("No Watermark", "No Watermark"),
+                            (_("Watermarked"), "Watermarked"),
+                            (_("No Watermark"), "No Watermark"),
                         ],
-                        label="Watermark mode",
+                        label=_("Watermark mode"),
                         value="Watermarked"
                         if settings.pdf.watermark_output_mode == "watermarked"
                         else "No Watermark",
@@ -3033,7 +3112,7 @@ with gr.Blocks(
                             value=settings.translation.rpc_doclayout or "",
                             visible=False,
                             interactive=True,
-                            placeholder="http://host:port",
+                            placeholder=_("e.g., http://host:port"),
                         )
 
                         save_auto_extracted_glossary = gr.Checkbox(
@@ -3044,7 +3123,12 @@ with gr.Blocks(
 
                         primary_font_family = gr.Dropdown(
                             label=_("Primary font family for translated text"),
-                            choices=["Auto", "serif", "sans-serif", "script"],
+                            choices=[
+                                (_("Auto"), "Auto"),
+                                (_("serif"), "serif"),
+                                (_("sans-serif"), "sans-serif"),
+                                (_("script"), "script"),
+                            ],
                             value="Auto"
                             if not settings.translation.primary_font_family
                             else settings.translation.primary_font_family,
@@ -3061,7 +3145,8 @@ with gr.Blocks(
                         require_llm_translator_inputs.append(glossary_file)
 
                         glossary_table = gr.Dataframe(
-                            headers=["source", "target"],
+                            headers=_glossary_headers(default_messages),
+                            type="array",
                             datatype=["str", "str"],
                             interactive=False,
                             col_count=(2, "fixed"),
@@ -3154,7 +3239,7 @@ with gr.Blocks(
                             ),
                             value=settings.pdf.formular_font_pattern or "",
                             interactive=True,
-                            placeholder="e.g., CMMI|CMR",
+                            placeholder=_("e.g., CMMI|CMR"),
                         )
 
                         formular_char_pattern = gr.Textbox(
@@ -3163,7 +3248,7 @@ with gr.Blocks(
                             ),
                             value=settings.pdf.formular_char_pattern or "",
                             interactive=True,
-                            placeholder="e.g., [∫∬∭∮∯∰∇∆]",
+                            placeholder=_("e.g., [∫∬∭∮∯∰∇∆]"),
                         )
 
                         ignore_cache = gr.Checkbox(
@@ -3224,7 +3309,7 @@ with gr.Blocks(
                     save_btn = gr.Button(_("Save Settings"), variant="secondary", elem_classes=["save-settings-btn"])
 
                     tech_details = gr.Markdown(
-                        tech_details_string,
+                        _technical_details(default_messages),
                         elem_classes=["secondary-text"],
                     )
 
@@ -3352,23 +3437,12 @@ with gr.Blocks(
             return gr.update(visible=split_value)
 
         def on_glossary_file_change(glossary_file):
-            if glossary_file is None:
-                return gr.update(visible=False)
-
-            glossary_list = []
-            for file in glossary_file:
-                file_encoding = chardet.detect(file)["encoding"]
-                content = file.decode(file_encoding).replace("\r\n", "\n").strip()
-                with io.StringIO(content) as f:
-                    csvreader = csv.reader(f, delimiter=",", doublequote=True)
-                    next(csvreader)  # Skip header
-                    for line in csvreader:
-                        if line:
-                            glossary_list.append(line)
-            logger.warning(f"on_glossary_file_delete glossary_list {glossary_list}")
-            if not glossary_list:
-                glossary_list = ["", "", ""]
-            return gr.update(visible=True, value=glossary_list)
+            if not glossary_file:
+                return gr.update(visible=False, value=[])
+            rows = []
+            for data in glossary_file:
+                rows.extend(_parse_glossary(data)[1])
+            return gr.update(visible=True, value=rows)
 
         def on_rate_limit_mode_change(mode, service_name):
             """Update rate-limit-specific-settings visibility based on rate_limit_mode value"""
@@ -3461,6 +3535,28 @@ with gr.Blocks(
         # UI language change handler
 
         lang_selector.change(on_lang_selector_change, lang_selector)
+        # The browser title is outside Gradio's translatable component tree.
+        page_titles = {
+            code: messages["PDFMathTranslate - PDF Translation with preserved formats"]
+            for code, messages in gui_translations.items()
+        }
+        gr.on(
+            [demo.load, lang_selector.change],
+            fn=None,
+            inputs=[lang_selector],
+            js=f"""(lang) => {{
+                const titles = {json.dumps(page_titles)};
+                if (titles[lang]) document.title = titles[lang];
+                return [];
+            }}""",
+            queue=False,
+        )
+        gr.on(
+            [demo.load, lang_selector.change],
+            _localized_details,
+            inputs=[lang_selector, glossary_table],
+            outputs=[glossary_table, tech_details],
+        )
 
         # State for managing translation tasks
         state = gr.State(
@@ -4304,6 +4400,8 @@ with gr.Blocks(
             })();
             """
         )
+
+update_current_languages(settings.gui_settings.ui_lang)
 
 
 def parse_user_passwd(file_path: str, welcome_page: str) -> tuple[list, str]:

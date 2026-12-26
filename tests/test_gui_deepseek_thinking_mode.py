@@ -143,7 +143,7 @@ def test_gui_metadata_field_update_preserves_current_value(monkeypatch):
         current_value="max",
     )
 
-    assert enabled_update["choices"] == ["high", "max"]
+    assert enabled_update["choices"] == [("high", "high"), ("max", "max")]
     assert enabled_update["value"] == "max"
     assert enabled_update["visible"] is True
     assert disabled_update["value"] == "max"

@@ -13,9 +13,9 @@ import httpx
 import openai
 from babeldoc.utils.atomic_integer import AtomicInteger
 from pdf2zh_next.config.model import SettingsModel
-from pdf2zh_next.pool_runtime import job_directory
 from pdf2zh_next.config.translate_engine_model import ANTHROPIC_MESSAGES_PROTOCOL
 from pdf2zh_next.config.translate_engine_model import OPENAI_RESPONSES_PROTOCOL
+from pdf2zh_next.pool_runtime import job_directory
 from pdf2zh_next.translator.base_rate_limiter import BaseRateLimiter
 from pdf2zh_next.translator.base_translator import BaseTranslator
 from pdf2zh_next.translator.rate_limiter.qps_rate_limiter import QPSRateLimiter

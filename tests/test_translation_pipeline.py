@@ -28,6 +28,7 @@ from peewee import SqliteDatabase
 def test_managed_layout_reuses_model_outside_permit_and_closes(tmp_path, monkeypatch):
     import weakref
     from contextlib import contextmanager
+
     from babeldoc.rust_layout_service import LayoutService
     from pdf2zh_next import pool_runtime
 
@@ -45,7 +46,7 @@ def test_managed_layout_reuses_model_outside_permit_and_closes(tmp_path, monkeyp
             yield from ()
 
     @contextmanager
-    def permit(checkpoint):
+    def permit(_checkpoint):
         calls.append('lock')
         yield
         calls.append('unlock')
@@ -75,12 +76,12 @@ def test_managed_layout_reuses_model_outside_permit_and_closes(tmp_path, monkeyp
     assert loaded[0]() is None
 
 
-def _silent_worker(*args):
+def _silent_worker(*_args):
     import time
     time.sleep(90)
 
 
-def _crashing_worker(*args):
+def _crashing_worker(*_args):
     import os
     os._exit(23)
 
@@ -88,6 +89,7 @@ def _crashing_worker(*args):
 @pytest.mark.parametrize('worker', [_silent_worker, _crashing_worker])
 def test_supervisor_reaps_stalled_and_crashed_workers(tmp_path, monkeypatch, worker):
     import multiprocessing
+
     from pdf2zh_next import pool_runtime
     monkeypatch.setattr(pool_runtime, '_job_dir', tmp_path)
     monkeypatch.setattr(high_level, '_translate_wrapper', worker)
@@ -123,7 +125,7 @@ def test_pool_uses_supervised_worker_and_reports_missing_engine(tmp_path, monkey
     source.touch()
     settings = SettingsModel(translate_engine_settings=OpenAISettings(openai_api_key='offline'))
     settings.basic.debug = True
-    async def worker(*args):
+    async def worker(*_args):
         yield {'type': 'finish', 'worker': True}
     monkeypatch.setattr(high_level, '_translate_in_subprocess', worker)
     monkeypatch.setattr(high_level, 'create_babeldoc_config', lambda *_: pytest.fail('unsupervised pool'))

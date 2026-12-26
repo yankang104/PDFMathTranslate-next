@@ -1,4 +1,10 @@
 de:
+  Error: Fehler
+  Info: Hinweis
+  RPM must be a positive integer: Die Anzahl der Anfragen pro Minute (RPM) muss eine positive ganze Zahl sein.
+  Concurrent threads must be a positive integer: Die Anzahl paralleler Threads muss eine positive ganze Zahl sein.
+  QPS must be a positive integer: Die Anzahl der Anfragen pro Sekunde (QPS) muss eine positive ganze Zahl sein.
+  Pool workers must be a non-negative integer: Die Anzahl der Arbeitsthreads muss eine ganze Zahl größer oder gleich null sein.
   '## File': '## Datei'
   '## PDF Output Options': '## PDF-Ausgabeoptionen'
   '## Preview': '## Vorschau'
@@ -32,7 +38,7 @@ de:
   Enhance compatibility (auto-enables skip_clean and disable_rich_text): Kompatibilität verbessern (aktiviert automatisch skip_clean und disable_rich_text)
   Figure/table protection threshold: Schutzschwelle für Abbildungen/Tabellen
   File: Datei
-  First: Zuerst
+  First: Erste Seite
   First 5 pages: Erste 5 Seiten
   Follow main translation engine: Haupt-Übersetzungsmaschine folgen
   Font pattern to identify formula text (regex, not recommended to change): Schriftmuster zur Erkennung von Formeltext (Regex, Änderung nicht empfohlen)
@@ -78,16 +84,16 @@ de:
   Skip scanned detection: Übersprungene Erkennung überspringen
   Split threshold factor for short lines: Schwellwertfaktor für kurze Zeilen
   Starting translation...: Übersetzung wird gestartet...
-  Term QPS (Queries Per Second): QPS (Abfragen pro Sekunde)
-  Term RPM (Requests Per Minute): Begriff RPM (Anfragen pro Minute)
-  Term concurrent threads: Gleichzeitige Threads
+  Term QPS (Queries Per Second): Anfragen pro Sekunde (QPS) für die Terminologieextraktion
+  Term RPM (Requests Per Minute): Anfragen pro Minute (RPM) für die Terminologieextraktion
+  Term concurrent threads: Parallele Threads für die Terminologieextraktion
   Term extraction engine: Begriffs-Extraktions-Engine
-  Term pool max workers: Maximale Anzahl an Arbeitsthreads für Term-Pool
-  Term rate limit mode: Begrenzungsmodus für Begriffe
+  Term pool max workers: Maximale Anzahl an Arbeitsthreads für die Terminologieextraktion
+  Term rate limit mode: Ratenbegrenzung für die Terminologieextraktion
   Translate: Übersetzen
-  Translate from: Übersetzen aus
+  Translate from: Ausgangssprache
   Translate table text (experimental): Tabellentext übersetzen (experimentell)
-  Translate to: Übersetzen
+  Translate to: Zielsprache
   Translation cancelled: Übersetzung abgebrochen
   Translation complete!: Übersetzung abgeschlossen!
   Type: Typ
@@ -98,7 +104,151 @@ de:
   e.g. /no_think You are a professional zh-CN native translator who needs to fluently translate text into zh-CN.: z.B. /no_think Sie sind ein professioneller muttersprachlicher Übersetzer für zh-CN, der Texte fließend ins Zh-CN übersetzen muss.
   e.g., 1,3,5-10: z. B. 1,3,5-10
   save automatically extracted glossary: Automatisch extrahiertes Glossar speichern
+  '## File(s)': '## Dateien'
+  'All translations complete!': 'Alle Übersetzungen abgeschlossen!'
+  'Download All (ZIP)': 'Alle herunterladen (ZIP)'
+  'Download All Dual (ZIP)': 'Alle zweisprachigen PDFs herunterladen (ZIP)'
+  'Download All Glossaries (ZIP)': 'Alle Glossare herunterladen (ZIP)'
+  'Download All Mono (ZIP)': 'Alle einsprachigen PDFs herunterladen (ZIP)'
+  'File(s)': 'Dateien'
+  'Select File to Preview/Download': 'Datei zur Vorschau/zum Herunterladen auswählen'
+  'Uploaded files (this session)': 'Hochgeladene Dateien (diese Sitzung)'
+  '# [PDFMathTranslate Next](https://pdf2zh-next.com)': '# [PDFMathTranslate Next](https://pdf2zh-next.com)'
+  '## Processing...': '## Verarbeitung...'
+  'Error downloading file: {error}': 'Fehler beim Herunterladen der Datei: {error}'
+  'Exceeds file size limit': 'Dateigrößenlimit überschritten'
+  'Failed to process glossary file: {error}': 'Glossardatei konnte nicht verarbeitet werden: {error}'
+  'Invalid filename': 'Ungültiger Dateiname'
+  'Invalid settings: {error}': 'Ungültige Einstellungen: {error}'
+  'No file input provided': 'Keine Dateieingabe angegeben'
+  'No link input provided': 'Kein Link angegeben'
+  'PDFMathTranslate - PDF Translation with preserved formats': 'PDFMathTranslate – PDF-Übersetzung mit beibehaltenen Formaten'
+  'Translation error: {error}': 'Übersetzungsfehler: {error}'
+  'Translation failed: {error}': 'Übersetzung fehlgeschlagen: {error}'
+  'Whether the translator supports LLM': 'Unterstützt der Übersetzer LLMs'
+  'OpenAI model to use': 'Zu verwendendes OpenAI-Modell'
+  'Base URL for OpenAI API': 'Basis-URL für die OpenAI-API'
+  'API key for OpenAI service': 'API-Schlüssel für den OpenAI-Dienst'
+  'Timeout (seconds) for OpenAI service': 'Zeitlimit (Sekunden) für den OpenAI-Dienst'
+  'Temperature for OpenAI service': 'Temperatur für den OpenAI-Dienst'
+  'Reasoning effort for OpenAI service (minimal/low/medium/high)': 'Reasoning-Aufwand für den OpenAI-Dienst (minimal/niedrig/mittel/hoch)'
+  'Enable JSON mode for OpenAI service': 'JSON-Modus für den OpenAI-Dienst aktivieren'
+  'Send temprature to OpenAI service': 'Temperatur an den OpenAI-Dienst senden'
+  'Send reasoning effort to OpenAI service': 'Reasoning-Aufwand an den OpenAI-Dienst senden'
+  'DeepL auth key': 'DeepL-Autorisierungsschlüssel'
+  'DeepSeek model to use': 'Zu verwendendes DeepSeek-Modell'
+  'API key for DeepSeek service': 'API-Schlüssel für den DeepSeek-Dienst'
+  'Enable JSON mode for DeepSeek service': 'JSON-Modus für den DeepSeek-Dienst aktivieren'
+  'Thinking mode for DeepSeek v4 models (enabled/disabled)': 'Denkmodus für DeepSeek-v4-Modelle (aktiviert/deaktiviert)'
+  'Reasoning effort for DeepSeek thinking mode (high/max)': 'Reasoning-Aufwand für den DeepSeek-Denkmodus (hoch/maximal)'
+  'Ollama model to use': 'Zu verwendendes Ollama-Modell'
+  'Ollama host': 'Ollama-Host'
+  'The max number of token to predict.': 'Maximale Anzahl vorherzusagender Tokens.'
+  'Xinference model to use': 'Zu verwendendes Xinference-Modell'
+  'Xinference host': 'Xinference-Host'
+  'AzureOpenAI model to use': 'Zu verwendendes AzureOpenAI-Modell'
+  'Base URL for AzureOpenAI API': 'Basis-URL für die AzureOpenAI-API'
+  'API key for AzureOpenAI service': 'API-Schlüssel für den AzureOpenAI-Dienst'
+  'API version for AzureOpenAI service': 'API-Version für den AzureOpenAI-Dienst'
+  'ModelScope model to use': 'Zu verwendendes ModelScope-Modell'
+  'API key for ModelScope service': 'API-Schlüssel für den ModelScope-Dienst'
+  'Enable JSON mode for ModelScope service': 'JSON-Modus für den ModelScope-Dienst aktivieren'
+  'Zhipu model to use': 'Zu verwendendes Zhipu-Modell'
+  'API key for Zhipu service': 'API-Schlüssel für den Zhipu-Dienst'
+  'Enable JSON mode for Zhipu service': 'JSON-Modus für den Zhipu-Dienst aktivieren'
+  'Base URL for SiliconFlow API': 'Basis-URL für die SiliconFlow-API'
+  'SiliconFlow model to use': 'Zu verwendendes SiliconFlow-Modell'
+  'API key for SiliconFlow service': 'API-Schlüssel für den SiliconFlow-Dienst'
+  'Enable thinking for SiliconFlow service': 'Den Denkmodus für den SiliconFlow-Dienst aktivieren'
+  'Send enable thinking param to SiliconFlow service': 'Parameter zum Aktivieren des Denkmodus an den SiliconFlow-Dienst senden'
+  'Enable JSON mode for SiliconFlow service': 'JSON-Modus für den SiliconFlow-Dienst aktivieren'
+  'Enable JSON mode for SiliconFlow Free service': 'JSON-Modus für den kostenlosen SiliconFlow-Dienst aktivieren'
+  'Tencent Mechine Translation secret ID': 'Geheime ID für Tencent Machine Translation'
+  'Tencent Mechine Translation secret Key': 'Geheimer Schlüssel für Tencent Machine Translation'
+  'Gemini model to use': 'Zu verwendendes Gemini-Modell'
+  'API key for Gemini service': 'API-Schlüssel für den Gemini-Dienst'
+  'Enable JSON mode for Gemini service': 'JSON-Modus für den Gemini-Dienst aktivieren'
+  'Azure endpoint': 'Azure-Endpunkt'
+  'Azure API Key': 'Azure-API-Schlüssel'
+  'AnythingLLM url': 'AnythingLLM-URL'
+  'AnythingLLM API Key': 'AnythingLLM-API-Schlüssel'
+  'Dify url': 'Dify-URL'
+  'Dify API Key': 'Dify-API-Schlüssel'
+  'Grok model to use': 'Zu verwendendes Grok-Modell'
+  'API key for Grok service': 'API-Schlüssel für den Grok-Dienst'
+  'Enable JSON mode for Grok service': 'JSON-Modus für den Grok-Dienst aktivieren'
+  'Groq model to use': 'Zu verwendendes Groq-Modell'
+  'API key for Groq service': 'API-Schlüssel für den Groq-Dienst'
+  'Enable JSON mode for Groq service': 'JSON-Modus für den Groq-Dienst aktivieren'
+  'QwenMt model to use': 'Zu verwendendes QwenMt-Modell'
+  'Base URL for QwenMt API': 'Basis-URL für die QwenMt-API'
+  'API key for QwenMt service': 'API-Schlüssel für den QwenMt-Dienst'
+  'the target domain to guide translation style for QwenMt service': 'Zieldomäne zur Steuerung des Übersetzungsstils für den QwenMt-Dienst'
+  'OpenAI Compatible model to use': 'Zu verwendendes OpenAI-kompatibles Modell'
+  'Base URL for OpenAI Compatible service': 'Basis-URL für den OpenAI-kompatiblen Dienst'
+  'API protocol (openai-compatible, openai-responses, or anthropic-messages)': 'API-Protokoll (openai-compatible, openai-responses oder anthropic-messages)'
+  'API key for OpenAI Compatible service': 'API-Schlüssel für den OpenAI-kompatiblen Dienst'
+  'Timeout (seconds) for OpenAI Compatible service': 'Zeitlimit (Sekunden) für den OpenAI-kompatiblen Dienst'
+  'Temperature for OpenAI Compatible service': 'Temperatur für den OpenAI-kompatiblen Dienst'
+  'Reasoning effort supported by the selected model and API protocol': 'Vom ausgewählten Modell und API-Protokoll unterstützter Reasoning-Aufwand'
+  'Send temperature to OpenAI Compatible service': 'Temperatur an den OpenAI-kompatiblen Dienst senden'
+  'Send reasoning effort to OpenAI Compatible service': 'Reasoning-Aufwand an den OpenAI-kompatiblen Dienst senden'
+  'Enable JSON mode for OpenAI Compatible service': 'JSON-Modus für den OpenAI-kompatiblen Dienst aktivieren'
+  'Aliyun DashScope model to use': 'Zu verwendendes Aliyun-DashScope-Modell'
+  'Base URL for Aliyun DashScope API': 'Basis-URL für die Aliyun-DashScope-API'
+  'API key for Aliyun DashScope service': 'API-Schlüssel für den Aliyun-DashScope-Dienst'
+  'Timeout (seconds) for Aliyun DashScope service': 'Zeitlimit (Sekunden) für den Aliyun-DashScope-Dienst'
+  'Temperature for Aliyun DashScope service': 'Temperatur für den Aliyun-DashScope-Dienst'
+  'Send temperature to Aliyun DashScope service': 'Temperatur an den Aliyun-DashScope-Dienst senden'
+  'Enable JSON mode for Aliyun DashScope service': 'JSON-Modus für den Aliyun-DashScope-Dienst aktivieren'
+  'Path to Claude Code CLI': 'Pfad zur Claude-Code-CLI'
+  'Claude Code model to use': 'Zu verwendendes Claude-Code-Modell'
+  'CLI command to execute. May include arguments and will be split like a shell command (e.g., ''your-translator-command --flag value'').': 'CLI-Befehl zur Ausführung. Kann Argumente enthalten und wird wie ein Shell-Befehl aufgeteilt (z. B. „your-translator-command --flag value“).'
+  'Command timeout in seconds': 'Befehlszeitlimit in Sekunden'
+  'Optional postprocess command to run on CLI output (reads from stdin). Example: ''jq -r .result.translation''': 'Optionaler Nachbearbeitungsbefehl für die CLI-Ausgabe (liest von stdin). Beispiel: „jq -r .result.translation“'
+  'source': 'Ausgangstext'
+  'target': 'Zieltext'
+  'Technical details': 'Technische Details'
+  'Star on GitHub': 'Auf GitHub mit einem Stern markieren'
+  'GUI by': 'Benutzeroberfläche von'
+  'pdf2zh Version': 'pdf2zh-Version'
+  'BabelDOC Version': 'BabelDOC-Version'
+  'Powered by SiliconFlow': 'Unterstützt von SiliconFlow'
+  'Auto': 'Automatisch'
+  'serif': 'Serifenschrift'
+  'sans-serif': 'Serifenlose Schrift'
+  'script': 'Schreibschrift'
+  'Unset': 'Nicht festgelegt'
+  'enabled': 'Aktiviert'
+  'disabled': 'Deaktiviert'
+  'high': 'Hoch'
+  'max': 'Maximal'
+  'Unknown error': 'Unbekannter Fehler'
+  'Use a CSV file with source and target columns and at least one complete entry.': 'Verwenden Sie eine CSV-Datei mit den Spalten source und target und mindestens einem vollständigen Eintrag.'
+  '**Total token usage** {total} (input {prompt}, cached input {cache_hit_prompt}, output {completion})': '**Tokenverbrauch insgesamt** {total} (Eingabe {prompt}, zwischengespeicherte Eingabe {cache_hit_prompt}, Ausgabe {completion})'
+  'Parse PDF and Create Intermediate Representation': 'PDF analysieren und Zwischendarstellung erstellen'
+  'DetectScannedFile': 'Scans erkennen'
+  'Parse Page Layout': 'Seitenlayout analysieren'
+  'Parse Table': 'Tabelle analysieren'
+  'Parse Paragraphs': 'Absätze analysieren'
+  'Parse Formulas and Styles': 'Formeln und Stile analysieren'
+  'Automatic Term Extraction': 'Automatische Terminologieextraktion'
+  'Translate Paragraphs': 'Absätze übersetzen'
+  'Typesetting': 'Satz'
+  'Add Fonts': 'Schriftarten hinzufügen'
+  'Generate drawing instructions': 'Zeichenanweisungen erzeugen'
+  'Subset font': 'Schriftuntermenge erstellen'
+  'Save PDF': 'PDF speichern'
+  'e.g., CMMI|CMR': 'z. B. CMMI|CMR'
+  'e.g., [∫∬∭∮∯∰∇∆]': 'z. B. [∫∬∭∮∯∰∇∆]'
+  'e.g., http://host:port': 'z. B. http://host:port'
 en:
+  Error: Error
+  Info: Info
+  RPM must be a positive integer: RPM must be a positive integer
+  Concurrent threads must be a positive integer: Concurrent threads must be a positive integer
+  QPS must be a positive integer: QPS must be a positive integer
+  Pool workers must be a non-negative integer: Pool workers must be a non-negative integer
   '## File': '## File'
   '## PDF Output Options': '## PDF Output Options'
   '## Preview': '## Preview'
@@ -132,7 +282,7 @@ en:
   Enhance compatibility (auto-enables skip_clean and disable_rich_text): Enhance compatibility (auto-enables skip_clean and disable_rich_text)
   Figure/table protection threshold: Figure/table protection threshold
   File: File
-  First: First
+  First: First page
   First 5 pages: First 5 pages
   Follow main translation engine: Follow main translation engine
   Font pattern to identify formula text (regex, not recommended to change): Font pattern to identify formula text (regex, not recommended to change)
@@ -178,12 +328,12 @@ en:
   Skip scanned detection: Skip scanned detection
   Split threshold factor for short lines: Split threshold factor for short lines
   Starting translation...: Starting translation...
-  Term QPS (Queries Per Second): Term QPS (Queries Per Second)
-  Term RPM (Requests Per Minute): Term RPM (Requests Per Minute)
-  Term concurrent threads: Term concurrent threads
+  Term QPS (Queries Per Second): Term extraction QPS (queries per second)
+  Term RPM (Requests Per Minute): Term extraction RPM (requests per minute)
+  Term concurrent threads: Concurrent threads for term extraction
   Term extraction engine: Term extraction engine
-  Term pool max workers: Term pool max workers
-  Term rate limit mode: Term rate limit mode
+  Term pool max workers: Maximum workers for term extraction
+  Term rate limit mode: Rate limit for term extraction
   Translate: Translate
   Translate from: Translate from
   Translate table text (experimental): Translate table text (experimental)
@@ -198,7 +348,151 @@ en:
   e.g. /no_think You are a professional zh-CN native translator who needs to fluently translate text into zh-CN.: e.g. /no_think You are a professional zh-CN native translator who needs to fluently translate text into zh-CN.
   e.g., 1,3,5-10: e.g., 1,3,5-10
   save automatically extracted glossary: save automatically extracted glossary
+  '## File(s)': '## File(s)'
+  'All translations complete!': 'All translations complete!'
+  'Download All (ZIP)': 'Download All (ZIP)'
+  'Download All Dual (ZIP)': 'Download All Dual (ZIP)'
+  'Download All Glossaries (ZIP)': 'Download All Glossaries (ZIP)'
+  'Download All Mono (ZIP)': 'Download All Mono (ZIP)'
+  'File(s)': 'File(s)'
+  'Select File to Preview/Download': 'Select File to Preview/Download'
+  'Uploaded files (this session)': 'Uploaded files (this session)'
+  '# [PDFMathTranslate Next](https://pdf2zh-next.com)': '# [PDFMathTranslate Next](https://pdf2zh-next.com)'
+  '## Processing...': '## Processing...'
+  'Error downloading file: {error}': 'Error downloading file: {error}'
+  'Exceeds file size limit': 'Exceeds file size limit'
+  'Failed to process glossary file: {error}': 'Failed to process glossary file: {error}'
+  'Invalid filename': 'Invalid filename'
+  'Invalid settings: {error}': 'Invalid settings: {error}'
+  'No file input provided': 'No file input provided'
+  'No link input provided': 'No link input provided'
+  'PDFMathTranslate - PDF Translation with preserved formats': 'PDFMathTranslate - PDF Translation with preserved formats'
+  'Translation error: {error}': 'Translation error: {error}'
+  'Translation failed: {error}': 'Translation failed: {error}'
+  'Whether the translator supports LLM': 'Whether the translator supports LLM'
+  'OpenAI model to use': 'OpenAI model to use'
+  'Base URL for OpenAI API': 'Base URL for OpenAI API'
+  'API key for OpenAI service': 'API key for OpenAI service'
+  'Timeout (seconds) for OpenAI service': 'Timeout (seconds) for OpenAI service'
+  'Temperature for OpenAI service': 'Temperature for OpenAI service'
+  'Reasoning effort for OpenAI service (minimal/low/medium/high)': 'Reasoning effort for OpenAI service (minimal/low/medium/high)'
+  'Enable JSON mode for OpenAI service': 'Enable JSON mode for OpenAI service'
+  'Send temprature to OpenAI service': 'Send temperature to OpenAI service'
+  'Send reasoning effort to OpenAI service': 'Send reasoning effort to OpenAI service'
+  'DeepL auth key': 'DeepL auth key'
+  'DeepSeek model to use': 'DeepSeek model to use'
+  'API key for DeepSeek service': 'API key for DeepSeek service'
+  'Enable JSON mode for DeepSeek service': 'Enable JSON mode for DeepSeek service'
+  'Thinking mode for DeepSeek v4 models (enabled/disabled)': 'Thinking mode for DeepSeek v4 models (enabled/disabled)'
+  'Reasoning effort for DeepSeek thinking mode (high/max)': 'Reasoning effort for DeepSeek thinking mode (high/max)'
+  'Ollama model to use': 'Ollama model to use'
+  'Ollama host': 'Ollama host'
+  'The max number of token to predict.': 'Maximum number of tokens to predict'
+  'Xinference model to use': 'Xinference model to use'
+  'Xinference host': 'Xinference host'
+  'AzureOpenAI model to use': 'AzureOpenAI model to use'
+  'Base URL for AzureOpenAI API': 'Base URL for AzureOpenAI API'
+  'API key for AzureOpenAI service': 'API key for AzureOpenAI service'
+  'API version for AzureOpenAI service': 'API version for AzureOpenAI service'
+  'ModelScope model to use': 'ModelScope model to use'
+  'API key for ModelScope service': 'API key for ModelScope service'
+  'Enable JSON mode for ModelScope service': 'Enable JSON mode for ModelScope service'
+  'Zhipu model to use': 'Zhipu model to use'
+  'API key for Zhipu service': 'API key for Zhipu service'
+  'Enable JSON mode for Zhipu service': 'Enable JSON mode for Zhipu service'
+  'Base URL for SiliconFlow API': 'Base URL for SiliconFlow API'
+  'SiliconFlow model to use': 'SiliconFlow model to use'
+  'API key for SiliconFlow service': 'API key for SiliconFlow service'
+  'Enable thinking for SiliconFlow service': 'Enable thinking for SiliconFlow service'
+  'Send enable thinking param to SiliconFlow service': 'Send enable thinking param to SiliconFlow service'
+  'Enable JSON mode for SiliconFlow service': 'Enable JSON mode for SiliconFlow service'
+  'Enable JSON mode for SiliconFlow Free service': 'Enable JSON mode for SiliconFlow Free service'
+  'Tencent Mechine Translation secret ID': 'Tencent Machine Translation secret ID'
+  'Tencent Mechine Translation secret Key': 'Tencent Machine Translation secret key'
+  'Gemini model to use': 'Gemini model to use'
+  'API key for Gemini service': 'API key for Gemini service'
+  'Enable JSON mode for Gemini service': 'Enable JSON mode for Gemini service'
+  'Azure endpoint': 'Azure endpoint'
+  'Azure API Key': 'Azure API Key'
+  'AnythingLLM url': 'AnythingLLM url'
+  'AnythingLLM API Key': 'AnythingLLM API Key'
+  'Dify url': 'Dify url'
+  'Dify API Key': 'Dify API Key'
+  'Grok model to use': 'Grok model to use'
+  'API key for Grok service': 'API key for Grok service'
+  'Enable JSON mode for Grok service': 'Enable JSON mode for Grok service'
+  'Groq model to use': 'Groq model to use'
+  'API key for Groq service': 'API key for Groq service'
+  'Enable JSON mode for Groq service': 'Enable JSON mode for Groq service'
+  'QwenMt model to use': 'QwenMt model to use'
+  'Base URL for QwenMt API': 'Base URL for QwenMt API'
+  'API key for QwenMt service': 'API key for QwenMt service'
+  'the target domain to guide translation style for QwenMt service': 'the target domain to guide translation style for QwenMt service'
+  'OpenAI Compatible model to use': 'OpenAI Compatible model to use'
+  'Base URL for OpenAI Compatible service': 'Base URL for OpenAI Compatible service'
+  'API protocol (openai-compatible, openai-responses, or anthropic-messages)': 'API protocol (openai-compatible, openai-responses, or anthropic-messages)'
+  'API key for OpenAI Compatible service': 'API key for OpenAI Compatible service'
+  'Timeout (seconds) for OpenAI Compatible service': 'Timeout (seconds) for OpenAI Compatible service'
+  'Temperature for OpenAI Compatible service': 'Temperature for OpenAI Compatible service'
+  'Reasoning effort supported by the selected model and API protocol': 'Reasoning effort supported by the selected model and API protocol'
+  'Send temperature to OpenAI Compatible service': 'Send temperature to OpenAI Compatible service'
+  'Send reasoning effort to OpenAI Compatible service': 'Send reasoning effort to OpenAI Compatible service'
+  'Enable JSON mode for OpenAI Compatible service': 'Enable JSON mode for OpenAI Compatible service'
+  'Aliyun DashScope model to use': 'Aliyun DashScope model to use'
+  'Base URL for Aliyun DashScope API': 'Base URL for Aliyun DashScope API'
+  'API key for Aliyun DashScope service': 'API key for Aliyun DashScope service'
+  'Timeout (seconds) for Aliyun DashScope service': 'Timeout (seconds) for Aliyun DashScope service'
+  'Temperature for Aliyun DashScope service': 'Temperature for Aliyun DashScope service'
+  'Send temperature to Aliyun DashScope service': 'Send temperature to Aliyun DashScope service'
+  'Enable JSON mode for Aliyun DashScope service': 'Enable JSON mode for Aliyun DashScope service'
+  'Path to Claude Code CLI': 'Path to Claude Code CLI'
+  'Claude Code model to use': 'Claude Code model to use'
+  'CLI command to execute. May include arguments and will be split like a shell command (e.g., ''your-translator-command --flag value'').': 'CLI command to execute. May include arguments and will be split like a shell command (e.g., ''your-translator-command --flag value'').'
+  'Command timeout in seconds': 'Command timeout in seconds'
+  'Optional postprocess command to run on CLI output (reads from stdin). Example: ''jq -r .result.translation''': 'Optional postprocess command to run on CLI output (reads from stdin). Example: ''jq -r .result.translation'''
+  'source': 'Source'
+  'target': 'Target'
+  'Technical details': 'Technical details'
+  'Star on GitHub': 'Star on GitHub'
+  'GUI by': 'GUI by'
+  'pdf2zh Version': 'pdf2zh Version'
+  'BabelDOC Version': 'BabelDOC Version'
+  'Powered by SiliconFlow': 'Powered by SiliconFlow'
+  'Auto': 'Auto'
+  'serif': 'Serif'
+  'sans-serif': 'Sans serif'
+  'script': 'Script'
+  'Unset': 'Unset'
+  'enabled': 'Enabled'
+  'disabled': 'Disabled'
+  'high': 'High'
+  'max': 'Maximum'
+  'Unknown error': 'Unknown error'
+  'Use a CSV file with source and target columns and at least one complete entry.': 'Use a CSV file with source and target columns and at least one complete entry.'
+  '**Total token usage** {total} (input {prompt}, cached input {cache_hit_prompt}, output {completion})': '**Total token usage** {total} (input {prompt}, cached input {cache_hit_prompt}, output {completion})'
+  'Parse PDF and Create Intermediate Representation': 'Parse PDF and Create Intermediate Representation'
+  'DetectScannedFile': 'Detect scanned documents'
+  'Parse Page Layout': 'Parse Page Layout'
+  'Parse Table': 'Parse Table'
+  'Parse Paragraphs': 'Parse Paragraphs'
+  'Parse Formulas and Styles': 'Parse Formulas and Styles'
+  'Automatic Term Extraction': 'Automatic Term Extraction'
+  'Translate Paragraphs': 'Translate Paragraphs'
+  'Typesetting': 'Typesetting'
+  'Add Fonts': 'Add Fonts'
+  'Generate drawing instructions': 'Generate drawing instructions'
+  'Subset font': 'Subset font'
+  'Save PDF': 'Save PDF'
+  'e.g., CMMI|CMR': 'e.g., CMMI|CMR'
+  'e.g., [∫∬∭∮∯∰∇∆]': 'e.g., [∫∬∭∮∯∰∇∆]'
+  'e.g., http://host:port': 'e.g., http://host:port'
 es:
+  Error: Error
+  Info: Información
+  RPM must be a positive integer: Las solicitudes por minuto (RPM) deben ser un número entero positivo.
+  Concurrent threads must be a positive integer: El número de hilos simultáneos debe ser un entero positivo.
+  QPS must be a positive integer: Las consultas por segundo (QPS) deben ser un número entero positivo.
+  Pool workers must be a non-negative integer: El número de hilos de trabajo debe ser un entero mayor o igual que cero.
   '## File': '## Archivo'
   '## PDF Output Options': '## Opciones de salida de PDF'
   '## Preview': '## Vista previa'
@@ -232,7 +526,7 @@ es:
   Enhance compatibility (auto-enables skip_clean and disable_rich_text): Mejorar compatibilidad (activa automáticamente skip_clean y disable_rich_text)
   Figure/table protection threshold: Umbral de protección de figuras/tablas
   File: Archivo
-  First: Primero
+  First: Primera página
   First 5 pages: Primeras 5 páginas
   Follow main translation engine: Seguir motor de traducción principal
   Font pattern to identify formula text (regex, not recommended to change): Patrón de fuente para identificar texto de fórmulas (regex, no recomendado cambiar)
@@ -278,16 +572,16 @@ es:
   Skip scanned detection: Omitir detección de escaneo
   Split threshold factor for short lines: Factor de umbral de división para líneas cortas
   Starting translation...: Iniciando traducción...
-  Term QPS (Queries Per Second): QPS (Consultas Por Segundo)
-  Term RPM (Requests Per Minute): RPM (Solicitudes Por Minuto)
-  Term concurrent threads: Hilos concurrentes del término
+  Term QPS (Queries Per Second): Consultas por segundo (QPS) para la extracción de términos
+  Term RPM (Requests Per Minute): Solicitudes por minuto (RPM) para la extracción de términos
+  Term concurrent threads: Hilos simultáneos para la extracción de términos
   Term extraction engine: Motor de extracción de términos
-  Term pool max workers: Máximo de trabajadores del grupo de términos
-  Term rate limit mode: Modo de límite de tasa de término
+  Term pool max workers: Máximo de hilos de trabajo para la extracción de términos
+  Term rate limit mode: Límite de frecuencia para la extracción de términos
   Translate: Traducir
-  Translate from: Traducir desde
+  Translate from: Idioma de origen
   Translate table text (experimental): Traducir texto de tablas (experimental)
-  Translate to: Traducir a
+  Translate to: Idioma de destino
   Translation cancelled: Traducción cancelada
   Translation complete!: ¡Traducción completada!
   Type: Tipo
@@ -298,7 +592,151 @@ es:
   e.g. /no_think You are a professional zh-CN native translator who needs to fluently translate text into zh-CN.: p. ej. /no_think Eres un traductor nativo profesional de zh-CN que debe traducir texto con fluidez al zh-CN.
   e.g., 1,3,5-10: p. ej., 1,3,5-10
   save automatically extracted glossary: guardar glosario extraído automáticamente
+  '## File(s)': '## Archivos'
+  'All translations complete!': '¡Todas las traducciones están completas!'
+  'Download All (ZIP)': 'Descargar todo (ZIP)'
+  'Download All Dual (ZIP)': 'Descargar todos los PDF bilingües (ZIP)'
+  'Download All Glossaries (ZIP)': 'Descargar todos los glosarios (ZIP)'
+  'Download All Mono (ZIP)': 'Descargar todos los PDF monolingües (ZIP)'
+  'File(s)': 'Archivos'
+  'Select File to Preview/Download': 'Seleccionar archivo para vista previa/descarga'
+  'Uploaded files (this session)': 'Archivos subidos (esta sesión)'
+  '# [PDFMathTranslate Next](https://pdf2zh-next.com)': '# [PDFMathTranslate Next](https://pdf2zh-next.com)'
+  '## Processing...': '## Procesando...'
+  'Error downloading file: {error}': 'Error al descargar el archivo: {error}'
+  'Exceeds file size limit': 'Supera el límite de tamaño del archivo'
+  'Failed to process glossary file: {error}': 'No se pudo procesar el archivo de glosario: {error}'
+  'Invalid filename': 'Nombre de archivo no válido'
+  'Invalid settings: {error}': 'Configuración no válida: {error}'
+  'No file input provided': 'No se ha proporcionado ningún archivo'
+  'No link input provided': 'No se ha proporcionado ningún enlace'
+  'PDFMathTranslate - PDF Translation with preserved formats': 'PDFMathTranslate - Traducción de PDF conservando el formato'
+  'Translation error: {error}': 'Error de traducción: {error}'
+  'Translation failed: {error}': 'La traducción ha fallado: {error}'
+  'Whether the translator supports LLM': 'Si el traductor es compatible con LLM'
+  'OpenAI model to use': 'Modelo de OpenAI que se usará'
+  'Base URL for OpenAI API': 'URL base de la API de OpenAI'
+  'API key for OpenAI service': 'Clave de API del servicio de OpenAI'
+  'Timeout (seconds) for OpenAI service': 'Tiempo de espera (segundos) del servicio de OpenAI'
+  'Temperature for OpenAI service': 'Temperatura del servicio de OpenAI'
+  'Reasoning effort for OpenAI service (minimal/low/medium/high)': 'Esfuerzo de razonamiento del servicio de OpenAI (mínimo/bajo/medio/alto)'
+  'Enable JSON mode for OpenAI service': 'Activar el modo JSON para el servicio de OpenAI'
+  'Send temprature to OpenAI service': 'Enviar la temperatura al servicio de OpenAI'
+  'Send reasoning effort to OpenAI service': 'Enviar el esfuerzo de razonamiento al servicio de OpenAI'
+  'DeepL auth key': 'Clave de autenticación de DeepL'
+  'DeepSeek model to use': 'Modelo de DeepSeek que se usará'
+  'API key for DeepSeek service': 'Clave de API del servicio de DeepSeek'
+  'Enable JSON mode for DeepSeek service': 'Activar el modo JSON para el servicio de DeepSeek'
+  'Thinking mode for DeepSeek v4 models (enabled/disabled)': 'Modo de razonamiento para modelos DeepSeek v4 (activado/desactivado)'
+  'Reasoning effort for DeepSeek thinking mode (high/max)': 'Esfuerzo de razonamiento del modo de razonamiento de DeepSeek (alto/máximo)'
+  'Ollama model to use': 'Modelo de Ollama que se usará'
+  'Ollama host': 'Host de Ollama'
+  'The max number of token to predict.': 'Número máximo de tokens que se predecirán.'
+  'Xinference model to use': 'Modelo de Xinference que se usará'
+  'Xinference host': 'Host de Xinference'
+  'AzureOpenAI model to use': 'Modelo de AzureOpenAI que se usará'
+  'Base URL for AzureOpenAI API': 'URL base de la API de AzureOpenAI'
+  'API key for AzureOpenAI service': 'Clave de API del servicio de AzureOpenAI'
+  'API version for AzureOpenAI service': 'Versión de la API de AzureOpenAI'
+  'ModelScope model to use': 'Modelo de ModelScope que se usará'
+  'API key for ModelScope service': 'Clave de API del servicio de ModelScope'
+  'Enable JSON mode for ModelScope service': 'Activar el modo JSON para el servicio de ModelScope'
+  'Zhipu model to use': 'Modelo de Zhipu que se usará'
+  'API key for Zhipu service': 'Clave de API del servicio de Zhipu'
+  'Enable JSON mode for Zhipu service': 'Activar el modo JSON para el servicio de Zhipu'
+  'Base URL for SiliconFlow API': 'URL base de la API de SiliconFlow'
+  'SiliconFlow model to use': 'Modelo de SiliconFlow que se usará'
+  'API key for SiliconFlow service': 'Clave de API del servicio de SiliconFlow'
+  'Enable thinking for SiliconFlow service': 'Activar el modo de razonamiento para el servicio de SiliconFlow'
+  'Send enable thinking param to SiliconFlow service': 'Enviar el parámetro de activación del modo de razonamiento al servicio de SiliconFlow'
+  'Enable JSON mode for SiliconFlow service': 'Activar el modo JSON para el servicio de SiliconFlow'
+  'Enable JSON mode for SiliconFlow Free service': 'Activar el modo JSON para el servicio gratuito de SiliconFlow'
+  'Tencent Mechine Translation secret ID': 'ID secreto de Tencent Machine Translation'
+  'Tencent Mechine Translation secret Key': 'Clave secreta de Tencent Machine Translation'
+  'Gemini model to use': 'Modelo de Gemini que se usará'
+  'API key for Gemini service': 'Clave de API del servicio de Gemini'
+  'Enable JSON mode for Gemini service': 'Activar el modo JSON para el servicio de Gemini'
+  'Azure endpoint': 'Endpoint de Azure'
+  'Azure API Key': 'Clave de API de Azure'
+  'AnythingLLM url': 'URL de AnythingLLM'
+  'AnythingLLM API Key': 'Clave de API de AnythingLLM'
+  'Dify url': 'URL de Dify'
+  'Dify API Key': 'Clave de API de Dify'
+  'Grok model to use': 'Modelo de Grok que se usará'
+  'API key for Grok service': 'Clave de API del servicio de Grok'
+  'Enable JSON mode for Grok service': 'Activar el modo JSON para el servicio de Grok'
+  'Groq model to use': 'Modelo de Groq que se usará'
+  'API key for Groq service': 'Clave de API del servicio de Groq'
+  'Enable JSON mode for Groq service': 'Activar el modo JSON para el servicio de Groq'
+  'QwenMt model to use': 'Modelo de QwenMt que se usará'
+  'Base URL for QwenMt API': 'URL base de la API de QwenMt'
+  'API key for QwenMt service': 'Clave de API del servicio de QwenMt'
+  'the target domain to guide translation style for QwenMt service': 'Dominio de destino que guía el estilo de traducción del servicio de QwenMt'
+  'OpenAI Compatible model to use': 'Modelo compatible con OpenAI que se usará'
+  'Base URL for OpenAI Compatible service': 'URL base del servicio compatible con OpenAI'
+  'API protocol (openai-compatible, openai-responses, or anthropic-messages)': 'Protocolo de API (openai-compatible, openai-responses o anthropic-messages)'
+  'API key for OpenAI Compatible service': 'Clave de API del servicio compatible con OpenAI'
+  'Timeout (seconds) for OpenAI Compatible service': 'Tiempo de espera (segundos) del servicio compatible con OpenAI'
+  'Temperature for OpenAI Compatible service': 'Temperatura del servicio compatible con OpenAI'
+  'Reasoning effort supported by the selected model and API protocol': 'Esfuerzo de razonamiento compatible con el modelo y el protocolo de API seleccionados'
+  'Send temperature to OpenAI Compatible service': 'Enviar la temperatura al servicio compatible con OpenAI'
+  'Send reasoning effort to OpenAI Compatible service': 'Enviar el esfuerzo de razonamiento al servicio compatible con OpenAI'
+  'Enable JSON mode for OpenAI Compatible service': 'Activar el modo JSON para el servicio compatible con OpenAI'
+  'Aliyun DashScope model to use': 'Modelo de Aliyun DashScope que se usará'
+  'Base URL for Aliyun DashScope API': 'URL base de la API de Aliyun DashScope'
+  'API key for Aliyun DashScope service': 'Clave de API del servicio de Aliyun DashScope'
+  'Timeout (seconds) for Aliyun DashScope service': 'Tiempo de espera (segundos) del servicio de Aliyun DashScope'
+  'Temperature for Aliyun DashScope service': 'Temperatura del servicio de Aliyun DashScope'
+  'Send temperature to Aliyun DashScope service': 'Enviar la temperatura al servicio de Aliyun DashScope'
+  'Enable JSON mode for Aliyun DashScope service': 'Activar el modo JSON para el servicio de Aliyun DashScope'
+  'Path to Claude Code CLI': 'Ruta de la CLI de Claude Code'
+  'Claude Code model to use': 'Modelo de Claude Code que se usará'
+  'CLI command to execute. May include arguments and will be split like a shell command (e.g., ''your-translator-command --flag value'').': 'Comando CLI que se ejecutará. Puede incluir argumentos y se dividirá como un comando de shell (p. ej., «your-translator-command --flag value»).'
+  'Command timeout in seconds': 'Tiempo de espera del comando en segundos'
+  'Optional postprocess command to run on CLI output (reads from stdin). Example: ''jq -r .result.translation''': 'Comando opcional de posprocesamiento de la salida de la CLI (lee desde stdin). Ejemplo: «jq -r .result.translation»'
+  'source': 'Original'
+  'target': 'Traducción'
+  'Technical details': 'Detalles técnicos'
+  'Star on GitHub': 'Dar una estrella en GitHub'
+  'GUI by': 'Interfaz de'
+  'pdf2zh Version': 'Versión de pdf2zh'
+  'BabelDOC Version': 'Versión de BabelDOC'
+  'Powered by SiliconFlow': 'Con tecnología de SiliconFlow'
+  'Auto': 'Automático'
+  'serif': 'Con serifa'
+  'sans-serif': 'Sin serifa'
+  'script': 'Manuscrita'
+  'Unset': 'Sin definir'
+  'enabled': 'Activado'
+  'disabled': 'Desactivado'
+  'high': 'Alto'
+  'max': 'Máximo'
+  'Unknown error': 'Error desconocido'
+  'Use a CSV file with source and target columns and at least one complete entry.': 'Utiliza un archivo CSV con las columnas source y target y al menos una entrada completa.'
+  '**Total token usage** {total} (input {prompt}, cached input {cache_hit_prompt}, output {completion})': '**Total de tokens** {total} (entrada {prompt}, entrada en caché {cache_hit_prompt}, salida {completion})'
+  'Parse PDF and Create Intermediate Representation': 'Analizar PDF y crear la representación intermedia'
+  'DetectScannedFile': 'Detectar documentos escaneados'
+  'Parse Page Layout': 'Analizar el diseño de página'
+  'Parse Table': 'Analizar tabla'
+  'Parse Paragraphs': 'Analizar párrafos'
+  'Parse Formulas and Styles': 'Analizar fórmulas y estilos'
+  'Automatic Term Extraction': 'Extracción automática de términos'
+  'Translate Paragraphs': 'Traducir párrafos'
+  'Typesetting': 'Composición tipográfica'
+  'Add Fonts': 'Añadir fuentes'
+  'Generate drawing instructions': 'Generar instrucciones de dibujo'
+  'Subset font': 'Crear subconjunto de fuentes'
+  'Save PDF': 'Guardar PDF'
+  'e.g., CMMI|CMR': 'p. ej., CMMI|CMR'
+  'e.g., [∫∬∭∮∯∰∇∆]': 'p. ej., [∫∬∭∮∯∰∇∆]'
+  'e.g., http://host:port': 'p. ej., http://host:port'
 fr:
+  Error: Erreur
+  Info: Information
+  RPM must be a positive integer: Le nombre de requêtes par minute (RPM) doit être un entier strictement positif.
+  Concurrent threads must be a positive integer: Le nombre de threads simultanés doit être un entier strictement positif.
+  QPS must be a positive integer: Le nombre de requêtes par seconde (QPS) doit être un entier strictement positif.
+  Pool workers must be a non-negative integer: Le nombre de threads de travail doit être un entier supérieur ou égal à zéro.
   '## File': '## Fichier'
   '## PDF Output Options': '## Options de sortie PDF'
   '## Preview': '## Aperçu'
@@ -332,7 +770,7 @@ fr:
   Enhance compatibility (auto-enables skip_clean and disable_rich_text): Améliorer la compatibilité (active automatiquement skip_clean et disable_rich_text)
   Figure/table protection threshold: Seuil de protection des figures/tableaux
   File: Fichier
-  First: Premier
+  First: Première page
   First 5 pages: 5 premières pages
   Follow main translation engine: Suivre le moteur de traduction principal
   Font pattern to identify formula text (regex, not recommended to change): Modèle de police pour identifier le texte des formules (regex, déconseillé de le modifier)
@@ -378,16 +816,16 @@ fr:
   Skip scanned detection: Ignorer la détection des éléments scannés
   Split threshold factor for short lines: Facteur de seuil de division pour les lignes courtes
   Starting translation...: Traduction en cours...
-  Term QPS (Queries Per Second): QPS (requêtes par seconde)
-  Term RPM (Requests Per Minute): Termes par minute (demandes par minute)
-  Term concurrent threads: Threads concurrents
+  Term QPS (Queries Per Second): Requêtes par seconde (QPS) pour l’extraction de termes
+  Term RPM (Requests Per Minute): Requêtes par minute (RPM) pour l’extraction de termes
+  Term concurrent threads: Threads simultanés pour l’extraction de termes
   Term extraction engine: Moteur d'extraction de termes
-  Term pool max workers: Nombre maximum de processus du pool de termes
-  Term rate limit mode: Mode de limite de débit de terme
+  Term pool max workers: Nombre maximal de threads de travail pour l’extraction de termes
+  Term rate limit mode: Limitation du débit pour l’extraction de termes
   Translate: Traduire
-  Translate from: Traduire depuis
+  Translate from: Langue source
   Translate table text (experimental): Traduire le texte du tableau (expérimental)
-  Translate to: Traduire vers
+  Translate to: Langue cible
   Translation cancelled: Traduction annulée
   Translation complete!: Traduction terminée !
   Type: Type
@@ -398,7 +836,151 @@ fr:
   e.g. /no_think You are a professional zh-CN native translator who needs to fluently translate text into zh-CN.: par ex. /no_think Vous êtes un traducteur natif professionnel zh-CN qui doit traduire couramment des textes en zh-CN.
   e.g., 1,3,5-10: p. ex. 1,3,5-10
   save automatically extracted glossary: sauvegarder le glossaire extrait automatiquement
+  '## File(s)': '## Fichiers'
+  'All translations complete!': 'Toutes les traductions sont terminées !'
+  'Download All (ZIP)': 'Tout télécharger (ZIP)'
+  'Download All Dual (ZIP)': 'Télécharger tous les PDF bilingues (ZIP)'
+  'Download All Glossaries (ZIP)': 'Télécharger tous les glossaires (ZIP)'
+  'Download All Mono (ZIP)': 'Télécharger tous les PDF monolingues (ZIP)'
+  'File(s)': 'Fichiers'
+  'Select File to Preview/Download': 'Sélectionner un fichier à prévisualiser/télécharger'
+  'Uploaded files (this session)': 'Fichiers téléversés (cette session)'
+  '# [PDFMathTranslate Next](https://pdf2zh-next.com)': '# [PDFMathTranslate Next](https://pdf2zh-next.com)'
+  '## Processing...': '## Traitement...'
+  'Error downloading file: {error}': 'Erreur lors du téléchargement du fichier : {error}'
+  'Exceeds file size limit': 'La taille du fichier dépasse la limite autorisée'
+  'Failed to process glossary file: {error}': 'Impossible de traiter le fichier de glossaire : {error}'
+  'Invalid filename': 'Nom de fichier invalide'
+  'Invalid settings: {error}': 'Paramètres invalides : {error}'
+  'No file input provided': 'Aucun fichier fourni'
+  'No link input provided': 'Aucun lien fourni'
+  'PDFMathTranslate - PDF Translation with preserved formats': 'PDFMathTranslate - Traduction de PDF avec conservation de la mise en page'
+  'Translation error: {error}': 'Erreur de traduction : {error}'
+  'Translation failed: {error}': 'Échec de la traduction : {error}'
+  'Whether the translator supports LLM': 'Indique si le traducteur prend en charge les LLM'
+  'OpenAI model to use': 'Modèle OpenAI à utiliser'
+  'Base URL for OpenAI API': 'URL de base de l’API OpenAI'
+  'API key for OpenAI service': 'Clé API du service OpenAI'
+  'Timeout (seconds) for OpenAI service': 'Délai d’expiration (secondes) du service OpenAI'
+  'Temperature for OpenAI service': 'Température du service OpenAI'
+  'Reasoning effort for OpenAI service (minimal/low/medium/high)': 'Niveau de raisonnement du service OpenAI (minimal/faible/moyen/élevé)'
+  'Enable JSON mode for OpenAI service': 'Activer le mode JSON pour le service OpenAI'
+  'Send temprature to OpenAI service': 'Envoyer la température au service OpenAI'
+  'Send reasoning effort to OpenAI service': 'Envoyer le niveau de raisonnement au service OpenAI'
+  'DeepL auth key': 'Clé d’authentification DeepL'
+  'DeepSeek model to use': 'Modèle DeepSeek à utiliser'
+  'API key for DeepSeek service': 'Clé API du service DeepSeek'
+  'Enable JSON mode for DeepSeek service': 'Activer le mode JSON pour le service DeepSeek'
+  'Thinking mode for DeepSeek v4 models (enabled/disabled)': 'Mode de réflexion pour les modèles DeepSeek v4 (activé/désactivé)'
+  'Reasoning effort for DeepSeek thinking mode (high/max)': 'Niveau de raisonnement du mode de réflexion DeepSeek (élevé/maximal)'
+  'Ollama model to use': 'Modèle Ollama à utiliser'
+  'Ollama host': 'Hôte Ollama'
+  'The max number of token to predict.': 'Nombre maximal de jetons à prédire.'
+  'Xinference model to use': 'Modèle Xinference à utiliser'
+  'Xinference host': 'Hôte Xinference'
+  'AzureOpenAI model to use': 'Modèle AzureOpenAI à utiliser'
+  'Base URL for AzureOpenAI API': 'URL de base de l’API AzureOpenAI'
+  'API key for AzureOpenAI service': 'Clé API du service AzureOpenAI'
+  'API version for AzureOpenAI service': 'Version de l’API AzureOpenAI'
+  'ModelScope model to use': 'Modèle ModelScope à utiliser'
+  'API key for ModelScope service': 'Clé API du service ModelScope'
+  'Enable JSON mode for ModelScope service': 'Activer le mode JSON pour le service ModelScope'
+  'Zhipu model to use': 'Modèle Zhipu à utiliser'
+  'API key for Zhipu service': 'Clé API du service Zhipu'
+  'Enable JSON mode for Zhipu service': 'Activer le mode JSON pour le service Zhipu'
+  'Base URL for SiliconFlow API': 'URL de base de l’API SiliconFlow'
+  'SiliconFlow model to use': 'Modèle SiliconFlow à utiliser'
+  'API key for SiliconFlow service': 'Clé API du service SiliconFlow'
+  'Enable thinking for SiliconFlow service': 'Activer le mode de réflexion pour le service SiliconFlow'
+  'Send enable thinking param to SiliconFlow service': 'Envoyer le paramètre d’activation du mode de réflexion au service SiliconFlow'
+  'Enable JSON mode for SiliconFlow service': 'Activer le mode JSON pour le service SiliconFlow'
+  'Enable JSON mode for SiliconFlow Free service': 'Activer le mode JSON pour le service SiliconFlow gratuit'
+  'Tencent Mechine Translation secret ID': 'ID secret Tencent Machine Translation'
+  'Tencent Mechine Translation secret Key': 'Clé secrète Tencent Machine Translation'
+  'Gemini model to use': 'Modèle Gemini à utiliser'
+  'API key for Gemini service': 'Clé API du service Gemini'
+  'Enable JSON mode for Gemini service': 'Activer le mode JSON pour le service Gemini'
+  'Azure endpoint': 'Point de terminaison Azure'
+  'Azure API Key': 'Clé API Azure'
+  'AnythingLLM url': 'URL AnythingLLM'
+  'AnythingLLM API Key': 'Clé API AnythingLLM'
+  'Dify url': 'URL Dify'
+  'Dify API Key': 'Clé API Dify'
+  'Grok model to use': 'Modèle Grok à utiliser'
+  'API key for Grok service': 'Clé API du service Grok'
+  'Enable JSON mode for Grok service': 'Activer le mode JSON pour le service Grok'
+  'Groq model to use': 'Modèle Groq à utiliser'
+  'API key for Groq service': 'Clé API du service Groq'
+  'Enable JSON mode for Groq service': 'Activer le mode JSON pour le service Groq'
+  'QwenMt model to use': 'Modèle QwenMt à utiliser'
+  'Base URL for QwenMt API': 'URL de base de l’API QwenMt'
+  'API key for QwenMt service': 'Clé API du service QwenMt'
+  'the target domain to guide translation style for QwenMt service': 'Domaine cible pour orienter le style de traduction du service QwenMt'
+  'OpenAI Compatible model to use': 'Modèle compatible avec OpenAI à utiliser'
+  'Base URL for OpenAI Compatible service': 'URL de base du service compatible avec OpenAI'
+  'API protocol (openai-compatible, openai-responses, or anthropic-messages)': 'Protocole API (openai-compatible, openai-responses ou anthropic-messages)'
+  'API key for OpenAI Compatible service': 'Clé API du service compatible avec OpenAI'
+  'Timeout (seconds) for OpenAI Compatible service': 'Délai d’expiration (secondes) du service compatible avec OpenAI'
+  'Temperature for OpenAI Compatible service': 'Température du service compatible avec OpenAI'
+  'Reasoning effort supported by the selected model and API protocol': 'Niveau de raisonnement pris en charge par le modèle et le protocole API sélectionnés'
+  'Send temperature to OpenAI Compatible service': 'Envoyer la température au service compatible avec OpenAI'
+  'Send reasoning effort to OpenAI Compatible service': 'Envoyer le niveau de raisonnement au service compatible avec OpenAI'
+  'Enable JSON mode for OpenAI Compatible service': 'Activer le mode JSON pour le service compatible avec OpenAI'
+  'Aliyun DashScope model to use': 'Modèle Aliyun DashScope à utiliser'
+  'Base URL for Aliyun DashScope API': 'URL de base de l’API Aliyun DashScope'
+  'API key for Aliyun DashScope service': 'Clé API du service Aliyun DashScope'
+  'Timeout (seconds) for Aliyun DashScope service': 'Délai d’expiration (secondes) du service Aliyun DashScope'
+  'Temperature for Aliyun DashScope service': 'Température du service Aliyun DashScope'
+  'Send temperature to Aliyun DashScope service': 'Envoyer la température au service Aliyun DashScope'
+  'Enable JSON mode for Aliyun DashScope service': 'Activer le mode JSON pour le service Aliyun DashScope'
+  'Path to Claude Code CLI': 'Chemin vers la CLI Claude Code'
+  'Claude Code model to use': 'Modèle Claude Code à utiliser'
+  'CLI command to execute. May include arguments and will be split like a shell command (e.g., ''your-translator-command --flag value'').': 'Commande CLI à exécuter. Elle peut inclure des arguments et sera découpée comme une commande shell (par ex. « your-translator-command --flag value »).'
+  'Command timeout in seconds': 'Délai d’expiration de la commande en secondes'
+  'Optional postprocess command to run on CLI output (reads from stdin). Example: ''jq -r .result.translation''': 'Commande facultative de post-traitement de la sortie CLI (lit depuis stdin). Exemple : « jq -r .result.translation »'
+  'source': 'Texte source'
+  'target': 'Traduction'
+  'Technical details': 'Détails techniques'
+  'Star on GitHub': 'Ajouter une étoile sur GitHub'
+  'GUI by': 'Interface réalisée par'
+  'pdf2zh Version': 'Version de pdf2zh'
+  'BabelDOC Version': 'Version de BabelDOC'
+  'Powered by SiliconFlow': 'Avec le soutien de SiliconFlow'
+  'Auto': 'Automatique'
+  'serif': 'Avec empattement'
+  'sans-serif': 'Sans empattement'
+  'script': 'Manuscrite'
+  'Unset': 'Non défini'
+  'enabled': 'Activé'
+  'disabled': 'Désactivé'
+  'high': 'Élevé'
+  'max': 'Maximal'
+  'Unknown error': 'Erreur inconnue'
+  'Use a CSV file with source and target columns and at least one complete entry.': 'Utilisez un fichier CSV contenant les colonnes source et target et au moins une entrée complète.'
+  '**Total token usage** {total} (input {prompt}, cached input {cache_hit_prompt}, output {completion})': '**Total des jetons** {total} (entrée {prompt}, entrée en cache {cache_hit_prompt}, sortie {completion})'
+  'Parse PDF and Create Intermediate Representation': 'Analyser le PDF et créer une représentation intermédiaire'
+  'DetectScannedFile': 'Détecter les documents numérisés'
+  'Parse Page Layout': 'Analyser la mise en page'
+  'Parse Table': 'Analyser le tableau'
+  'Parse Paragraphs': 'Analyser les paragraphes'
+  'Parse Formulas and Styles': 'Analyser les formules et les styles'
+  'Automatic Term Extraction': 'Extraction automatique des termes'
+  'Translate Paragraphs': 'Traduire les paragraphes'
+  'Typesetting': 'Composition typographique'
+  'Add Fonts': 'Ajouter les polices'
+  'Generate drawing instructions': 'Générer les instructions de dessin'
+  'Subset font': 'Créer un sous-ensemble de police'
+  'Save PDF': 'Enregistrer le PDF'
+  'e.g., CMMI|CMR': 'p. ex. CMMI|CMR'
+  'e.g., [∫∬∭∮∯∰∇∆]': 'p. ex. [∫∬∭∮∯∰∇∆]'
+  'e.g., http://host:port': 'p. ex. http://host:port'
 it:
+  Error: Errore
+  Info: Informazioni
+  RPM must be a positive integer: Il numero di richieste al minuto (RPM) deve essere un intero positivo.
+  Concurrent threads must be a positive integer: Il numero di thread simultanei deve essere un intero positivo.
+  QPS must be a positive integer: Il numero di query al secondo (QPS) deve essere un intero positivo.
+  Pool workers must be a non-negative integer: Il numero di thread di lavoro deve essere un intero maggiore o uguale a zero.
   '## File': '## File'
   '## PDF Output Options': '## Opzioni di Output PDF'
   '## Preview': '## Anteprima'
@@ -432,7 +1014,7 @@ it:
   Enhance compatibility (auto-enables skip_clean and disable_rich_text): Migliora compatibilità (abilita automaticamente skip_clean e disable_rich_text)
   Figure/table protection threshold: Soglia di protezione figure/tabelle
   File: File
-  First: Primo
+  First: Prima pagina
   First 5 pages: Prime 5 pagine
   Follow main translation engine: Segui il motore di traduzione principale
   Font pattern to identify formula text (regex, not recommended to change): Modello di carattere per identificare il testo delle formule (regex, sconsigliato modificarlo)
@@ -478,16 +1060,16 @@ it:
   Skip scanned detection: Ignora rilevamento scansione
   Split threshold factor for short lines: Fattore di soglia di divisione per righe brevi
   Starting translation...: Avvio traduzione...
-  Term QPS (Queries Per Second): Termine QPS (Query al secondo)
-  Term RPM (Requests Per Minute): Termine RPM (Richieste Al Minuto)
-  Term concurrent threads: Thread concorrenti
+  Term QPS (Queries Per Second): Query al secondo (QPS) per l’estrazione dei termini
+  Term RPM (Requests Per Minute): Richieste al minuto (RPM) per l’estrazione dei termini
+  Term concurrent threads: Thread simultanei per l’estrazione dei termini
   Term extraction engine: Motore di estrazione termini
-  Term pool max workers: Numero massimo di worker nel pool di termini
-  Term rate limit mode: Modalità limite velocità termine
+  Term pool max workers: Numero massimo di thread di lavoro per l’estrazione dei termini
+  Term rate limit mode: Limite di frequenza per l’estrazione dei termini
   Translate: Traduci
-  Translate from: Traduci da
+  Translate from: Lingua di origine
   Translate table text (experimental): Traduci testo tabella (sperimentale)
-  Translate to: Traduci in
+  Translate to: Lingua di destinazione
   Translation cancelled: Traduzione annullata
   Translation complete!: Traduzione completata!
   Type: Tipo
@@ -498,7 +1080,151 @@ it:
   e.g. /no_think You are a professional zh-CN native translator who needs to fluently translate text into zh-CN.: ad es. /no_think Sei un traduttore madrelingua it-IT professionista che deve tradurre fluentemente il testo in it-IT.
   e.g., 1,3,5-10: ad es., 1,3,5-10
   save automatically extracted glossary: salva glossario estratto automaticamente
+  '## File(s)': '## File'
+  'All translations complete!': 'Tutte le traduzioni sono completate!'
+  'Download All (ZIP)': 'Scarica tutto (ZIP)'
+  'Download All Dual (ZIP)': 'Scarica tutti i PDF bilingui (ZIP)'
+  'Download All Glossaries (ZIP)': 'Scarica tutti i glossari (ZIP)'
+  'Download All Mono (ZIP)': 'Scarica tutti i PDF monolingui (ZIP)'
+  'File(s)': 'File'
+  'Select File to Preview/Download': 'Seleziona il file da visualizzare/scaricare'
+  'Uploaded files (this session)': 'File caricati (questa sessione)'
+  '# [PDFMathTranslate Next](https://pdf2zh-next.com)': '# [PDFMathTranslate Next](https://pdf2zh-next.com)'
+  '## Processing...': '## Elaborazione...'
+  'Error downloading file: {error}': 'Errore durante il download del file: {error}'
+  'Exceeds file size limit': 'Supera il limite di dimensione del file'
+  'Failed to process glossary file: {error}': 'Impossibile elaborare il file del glossario: {error}'
+  'Invalid filename': 'Nome file non valido'
+  'Invalid settings: {error}': 'Impostazioni non valide: {error}'
+  'No file input provided': 'Nessun file fornito'
+  'No link input provided': 'Nessun link fornito'
+  'PDFMathTranslate - PDF Translation with preserved formats': 'PDFMathTranslate - Traduzione PDF con formattazione preservata'
+  'Translation error: {error}': 'Errore di traduzione: {error}'
+  'Translation failed: {error}': 'Traduzione non riuscita: {error}'
+  'Whether the translator supports LLM': 'Indica se il traduttore supporta gli LLM'
+  'OpenAI model to use': 'Modello OpenAI da usare'
+  'Base URL for OpenAI API': 'URL di base dell’API OpenAI'
+  'API key for OpenAI service': 'Chiave API del servizio OpenAI'
+  'Timeout (seconds) for OpenAI service': 'Timeout (secondi) del servizio OpenAI'
+  'Temperature for OpenAI service': 'Temperatura del servizio OpenAI'
+  'Reasoning effort for OpenAI service (minimal/low/medium/high)': 'Livello di ragionamento del servizio OpenAI (minimo/basso/medio/alto)'
+  'Enable JSON mode for OpenAI service': 'Abilita la modalità JSON per il servizio OpenAI'
+  'Send temprature to OpenAI service': 'Invia la temperatura al servizio OpenAI'
+  'Send reasoning effort to OpenAI service': 'Invia il livello di ragionamento al servizio OpenAI'
+  'DeepL auth key': 'Chiave di autenticazione DeepL'
+  'DeepSeek model to use': 'Modello DeepSeek da usare'
+  'API key for DeepSeek service': 'Chiave API del servizio DeepSeek'
+  'Enable JSON mode for DeepSeek service': 'Abilita la modalità JSON per il servizio DeepSeek'
+  'Thinking mode for DeepSeek v4 models (enabled/disabled)': 'Modalità di ragionamento per i modelli DeepSeek v4 (abilitata/disabilitata)'
+  'Reasoning effort for DeepSeek thinking mode (high/max)': 'Livello di ragionamento per la modalità DeepSeek (alto/massimo)'
+  'Ollama model to use': 'Modello Ollama da usare'
+  'Ollama host': 'Host Ollama'
+  'The max number of token to predict.': 'Numero massimo di token da prevedere.'
+  'Xinference model to use': 'Modello Xinference da usare'
+  'Xinference host': 'Host Xinference'
+  'AzureOpenAI model to use': 'Modello AzureOpenAI da usare'
+  'Base URL for AzureOpenAI API': 'URL di base dell’API AzureOpenAI'
+  'API key for AzureOpenAI service': 'Chiave API del servizio AzureOpenAI'
+  'API version for AzureOpenAI service': 'Versione dell’API AzureOpenAI'
+  'ModelScope model to use': 'Modello ModelScope da usare'
+  'API key for ModelScope service': 'Chiave API del servizio ModelScope'
+  'Enable JSON mode for ModelScope service': 'Abilita la modalità JSON per il servizio ModelScope'
+  'Zhipu model to use': 'Modello Zhipu da usare'
+  'API key for Zhipu service': 'Chiave API del servizio Zhipu'
+  'Enable JSON mode for Zhipu service': 'Abilita la modalità JSON per il servizio Zhipu'
+  'Base URL for SiliconFlow API': 'URL di base dell’API SiliconFlow'
+  'SiliconFlow model to use': 'Modello SiliconFlow da usare'
+  'API key for SiliconFlow service': 'Chiave API del servizio SiliconFlow'
+  'Enable thinking for SiliconFlow service': 'Abilita la modalità di ragionamento per il servizio SiliconFlow'
+  'Send enable thinking param to SiliconFlow service': 'Invia il parametro di attivazione della modalità di ragionamento al servizio SiliconFlow'
+  'Enable JSON mode for SiliconFlow service': 'Abilita la modalità JSON per il servizio SiliconFlow'
+  'Enable JSON mode for SiliconFlow Free service': 'Abilita la modalità JSON per il servizio SiliconFlow gratuito'
+  'Tencent Mechine Translation secret ID': 'ID segreto di Tencent Machine Translation'
+  'Tencent Mechine Translation secret Key': 'Chiave segreta di Tencent Machine Translation'
+  'Gemini model to use': 'Modello Gemini da usare'
+  'API key for Gemini service': 'Chiave API del servizio Gemini'
+  'Enable JSON mode for Gemini service': 'Abilita la modalità JSON per il servizio Gemini'
+  'Azure endpoint': 'Endpoint Azure'
+  'Azure API Key': 'Chiave API Azure'
+  'AnythingLLM url': 'URL AnythingLLM'
+  'AnythingLLM API Key': 'Chiave API AnythingLLM'
+  'Dify url': 'URL Dify'
+  'Dify API Key': 'Chiave API Dify'
+  'Grok model to use': 'Modello Grok da usare'
+  'API key for Grok service': 'Chiave API del servizio Grok'
+  'Enable JSON mode for Grok service': 'Abilita la modalità JSON per il servizio Grok'
+  'Groq model to use': 'Modello Groq da usare'
+  'API key for Groq service': 'Chiave API del servizio Groq'
+  'Enable JSON mode for Groq service': 'Abilita la modalità JSON per il servizio Groq'
+  'QwenMt model to use': 'Modello QwenMt da usare'
+  'Base URL for QwenMt API': 'URL di base dell’API QwenMt'
+  'API key for QwenMt service': 'Chiave API del servizio QwenMt'
+  'the target domain to guide translation style for QwenMt service': 'Dominio di destinazione per guidare lo stile di traduzione del servizio QwenMt'
+  'OpenAI Compatible model to use': 'Modello compatibile con OpenAI da usare'
+  'Base URL for OpenAI Compatible service': 'URL di base del servizio compatibile con OpenAI'
+  'API protocol (openai-compatible, openai-responses, or anthropic-messages)': 'Protocollo API (openai-compatible, openai-responses o anthropic-messages)'
+  'API key for OpenAI Compatible service': 'Chiave API del servizio compatibile con OpenAI'
+  'Timeout (seconds) for OpenAI Compatible service': 'Timeout (secondi) del servizio compatibile con OpenAI'
+  'Temperature for OpenAI Compatible service': 'Temperatura del servizio compatibile con OpenAI'
+  'Reasoning effort supported by the selected model and API protocol': 'Livello di ragionamento supportato dal modello e dal protocollo API selezionati'
+  'Send temperature to OpenAI Compatible service': 'Invia la temperatura al servizio compatibile con OpenAI'
+  'Send reasoning effort to OpenAI Compatible service': 'Invia il livello di ragionamento al servizio compatibile con OpenAI'
+  'Enable JSON mode for OpenAI Compatible service': 'Abilita la modalità JSON per il servizio compatibile con OpenAI'
+  'Aliyun DashScope model to use': 'Modello Aliyun DashScope da usare'
+  'Base URL for Aliyun DashScope API': 'URL di base dell’API Aliyun DashScope'
+  'API key for Aliyun DashScope service': 'Chiave API del servizio Aliyun DashScope'
+  'Timeout (seconds) for Aliyun DashScope service': 'Timeout (secondi) del servizio Aliyun DashScope'
+  'Temperature for Aliyun DashScope service': 'Temperatura del servizio Aliyun DashScope'
+  'Send temperature to Aliyun DashScope service': 'Invia la temperatura al servizio Aliyun DashScope'
+  'Enable JSON mode for Aliyun DashScope service': 'Abilita la modalità JSON per il servizio Aliyun DashScope'
+  'Path to Claude Code CLI': 'Percorso della CLI di Claude Code'
+  'Claude Code model to use': 'Modello Claude Code da usare'
+  'CLI command to execute. May include arguments and will be split like a shell command (e.g., ''your-translator-command --flag value'').': 'Comando CLI da eseguire. Può includere argomenti e verrà suddiviso come un comando shell (ad es. «your-translator-command --flag value»).'
+  'Command timeout in seconds': 'Timeout del comando in secondi'
+  'Optional postprocess command to run on CLI output (reads from stdin). Example: ''jq -r .result.translation''': 'Comando facoltativo di post-elaborazione dell’output CLI (legge da stdin). Esempio: «jq -r .result.translation»'
+  'source': 'Testo originale'
+  'target': 'Traduzione'
+  'Technical details': 'Dettagli tecnici'
+  'Star on GitHub': 'Aggiungi una stella su GitHub'
+  'GUI by': 'Interfaccia di'
+  'pdf2zh Version': 'Versione di pdf2zh'
+  'BabelDOC Version': 'Versione di BabelDOC'
+  'Powered by SiliconFlow': 'Con il supporto di SiliconFlow'
+  'Auto': 'Automatico'
+  'serif': 'Con grazie'
+  'sans-serif': 'Senza grazie'
+  'script': 'Corsivo'
+  'Unset': 'Non impostato'
+  'enabled': 'Attivato'
+  'disabled': 'Disattivato'
+  'high': 'Alto'
+  'max': 'Massimo'
+  'Unknown error': 'Errore sconosciuto'
+  'Use a CSV file with source and target columns and at least one complete entry.': 'Usa un file CSV con le colonne source e target e almeno una voce completa.'
+  '**Total token usage** {total} (input {prompt}, cached input {cache_hit_prompt}, output {completion})': '**Token totali** {total} (input {prompt}, input in cache {cache_hit_prompt}, output {completion})'
+  'Parse PDF and Create Intermediate Representation': 'Analisi PDF e creazione della rappresentazione intermedia'
+  'DetectScannedFile': 'Rilevamento delle scansioni'
+  'Parse Page Layout': 'Analisi del layout di pagina'
+  'Parse Table': 'Analisi della tabella'
+  'Parse Paragraphs': 'Analisi dei paragrafi'
+  'Parse Formulas and Styles': 'Analisi di formule e stili'
+  'Automatic Term Extraction': 'Estrazione automatica dei termini'
+  'Translate Paragraphs': 'Traduzione dei paragrafi'
+  'Typesetting': 'Composizione tipografica'
+  'Add Fonts': 'Aggiunta dei caratteri'
+  'Generate drawing instructions': 'Generazione delle istruzioni di disegno'
+  'Subset font': 'Creazione del sottoinsieme di caratteri'
+  'Save PDF': 'Salvataggio del PDF'
+  'e.g., CMMI|CMR': 'ad es. CMMI|CMR'
+  'e.g., [∫∬∭∮∯∰∇∆]': 'ad es. [∫∬∭∮∯∰∇∆]'
+  'e.g., http://host:port': 'ad es. http://host:port'
 ja:
+  Error: エラー
+  Info: お知らせ
+  RPM must be a positive integer: RPM には正の整数を指定してください。
+  Concurrent threads must be a positive integer: 同時スレッド数には正の整数を指定してください。
+  QPS must be a positive integer: QPS には正の整数を指定してください。
+  Pool workers must be a non-negative integer: ワーカー数には 0 以上の整数を指定してください。
   '## File': '## ファイル'
   '## PDF Output Options': '## PDF 出力オプション'
   '## Preview': '## プレビュー'
@@ -537,7 +1263,7 @@ ja:
   Enhance compatibility (auto-enables skip_clean and disable_rich_text): 互換性を向上（skip_clean と disable_rich_text を自動で有効化）
   Figure/table protection threshold: 図表保護閾値
   File: ファイル
-  First: 最初
+  First: 最初のページ
   First 5 pages: 最初の 5 ページ
   Follow main translation engine: メイン翻訳エンジンに従う
   Font pattern to identify formula text (regex, not recommended to change): 数式テキストを識別するためのフォントパターン（正規表現、変更は非推奨）
@@ -575,7 +1301,7 @@ ja:
   Save Settings: 設定を保存
   Saving configuration...: 設定を保存中...
   ? Select the rate limit mode that best suits your API provider, system will automatically convert the rate limiting values of RPM or Concurrent Requests to QPS and Pool Max Workers when you click the Translate button
-  : ご利用の API プロバイダーに最適なレート制限モードを選択してください。[没入型翻訳] ボタンをクリックすると、システムが RPM または同時リクエスト数のレート制限値を QPS および Pool Max Workers に自動変換します
+  : ご利用の API プロバイダーに最適なレート制限モードを選択してください。[翻訳] ボタンをクリックすると、システムが RPM または同時リクエスト数のレート制限値を QPS および Pool Max Workers に自動変換します
   Service: サービス
   Skip clean (maybe improve compatibility): クリーンアップをスキップ（互換性が向上する可能性あり）
   Skip formula offset calculation: 数式オフセット計算をスキップ
@@ -583,16 +1309,16 @@ ja:
   Skip scanned detection: スキャンされた検出をスキップ
   Split threshold factor for short lines: 短い行の分割閾値係数
   Starting translation...: 翻訳を開始しています...
-  Term QPS (Queries Per Second): QPS (1 秒あたりのクエリ数)
-  Term RPM (Requests Per Minute): 用語 RPM (1 分あたりのリクエスト数)
-  Term concurrent threads: 同時スレッド数
+  Term QPS (Queries Per Second): 用語抽出の QPS（1 秒あたりのクエリ数）
+  Term RPM (Requests Per Minute): 用語抽出の RPM（1 分あたりのリクエスト数）
+  Term concurrent threads: 用語抽出の同時スレッド数
   Term extraction engine: 用語抽出エンジン
-  Term pool max workers: タームプールの最大ワーカー数
-  Term rate limit mode: 用語レート制限モード
+  Term pool max workers: 用語抽出の最大ワーカー数
+  Term rate limit mode: 用語抽出のレート制限モード
   Translate: 翻訳
   Translate from: 翻訳元
   Translate table text (experimental): 表内テキストを翻訳（実験的機能）
-  Translate to: 翻訳する
+  Translate to: 翻訳先
   Translation cancelled: 翻訳がキャンセルされました
   Translation complete!: 翻訳が完了しました！
   Type: 種類
@@ -603,7 +1329,151 @@ ja:
   e.g. /no_think You are a professional zh-CN native translator who needs to fluently translate text into zh-CN.: 例：/no_think あなたはプロの中国語（簡体字）ネイティブ翻訳者であり、テキストを中国語（簡体字）に流暢に翻訳する必要があります。
   e.g., 1,3,5-10: 例：1,3,5-10
   save automatically extracted glossary: 自動抽出された用語集を保存
+  '## File(s)': '## ファイル'
+  'All translations complete!': 'すべての翻訳が完了しました！'
+  'Download All (ZIP)': 'すべてダウンロード（ZIP）'
+  'Download All Dual (ZIP)': 'すべての二言語 PDF をダウンロード（ZIP）'
+  'Download All Glossaries (ZIP)': 'すべての用語集をダウンロード（ZIP）'
+  'Download All Mono (ZIP)': 'すべての単一言語 PDF をダウンロード（ZIP）'
+  'File(s)': 'ファイル'
+  'Select File to Preview/Download': 'プレビューまたはダウンロードするファイルを選択'
+  'Uploaded files (this session)': 'アップロード済みファイル（このセッション）'
+  '# [PDFMathTranslate Next](https://pdf2zh-next.com)': '# [PDFMathTranslate Next](https://pdf2zh-next.com)'
+  '## Processing...': '## 処理中...'
+  'Error downloading file: {error}': 'ファイルのダウンロード中にエラーが発生しました: {error}'
+  'Exceeds file size limit': 'ファイルサイズの上限を超えています'
+  'Failed to process glossary file: {error}': '用語集ファイルを処理できませんでした: {error}'
+  'Invalid filename': 'ファイル名が無効です'
+  'Invalid settings: {error}': '設定が無効です: {error}'
+  'No file input provided': 'ファイルが指定されていません'
+  'No link input provided': 'リンクが指定されていません'
+  'PDFMathTranslate - PDF Translation with preserved formats': 'PDFMathTranslate - 書式を保持した PDF 翻訳'
+  'Translation error: {error}': '翻訳エラー: {error}'
+  'Translation failed: {error}': '翻訳に失敗しました: {error}'
+  'Whether the translator supports LLM': 'LLM をサポートするかどうか'
+  'OpenAI model to use': '使用する OpenAI モデル'
+  'Base URL for OpenAI API': 'OpenAI API のベース URL'
+  'API key for OpenAI service': 'OpenAI サービスの API キー'
+  'Timeout (seconds) for OpenAI service': 'OpenAI サービスのタイムアウト（秒）'
+  'Temperature for OpenAI service': 'OpenAI サービスの温度'
+  'Reasoning effort for OpenAI service (minimal/low/medium/high)': 'OpenAI サービスの推論強度（minimal/low/medium/high）'
+  'Enable JSON mode for OpenAI service': 'OpenAI サービスで JSON モードを有効化'
+  'Send temprature to OpenAI service': 'OpenAI サービスに temperature パラメータを送信'
+  'Send reasoning effort to OpenAI service': 'OpenAI サービスに推論強度を送信'
+  'DeepL auth key': 'DeepL 認証キー'
+  'DeepSeek model to use': '使用する DeepSeek モデル'
+  'API key for DeepSeek service': 'DeepSeek サービスの API キー'
+  'Enable JSON mode for DeepSeek service': 'DeepSeek サービスで JSON モードを有効化'
+  'Thinking mode for DeepSeek v4 models (enabled/disabled)': 'DeepSeek v4 モデルの思考モード（enabled/disabled）'
+  'Reasoning effort for DeepSeek thinking mode (high/max)': 'DeepSeek 思考モードの推論強度（high/max）'
+  'Ollama model to use': '使用する Ollama モデル'
+  'Ollama host': 'Ollama ホスト'
+  'The max number of token to predict.': '予測する最大 token 数。'
+  'Xinference model to use': '使用する Xinference モデル'
+  'Xinference host': 'Xinference ホスト'
+  'AzureOpenAI model to use': '使用する AzureOpenAI モデル'
+  'Base URL for AzureOpenAI API': 'AzureOpenAI API のベース URL'
+  'API key for AzureOpenAI service': 'AzureOpenAI サービスの API キー'
+  'API version for AzureOpenAI service': 'AzureOpenAI API バージョン'
+  'ModelScope model to use': '使用する ModelScope モデル'
+  'API key for ModelScope service': 'ModelScope サービスの API キー'
+  'Enable JSON mode for ModelScope service': 'ModelScope サービスで JSON モードを有効化'
+  'Zhipu model to use': '使用する Zhipu モデル'
+  'API key for Zhipu service': 'Zhipu サービスの API キー'
+  'Enable JSON mode for Zhipu service': 'Zhipu サービスで JSON モードを有効化'
+  'Base URL for SiliconFlow API': 'SiliconFlow API のベース URL'
+  'SiliconFlow model to use': '使用する SiliconFlow モデル'
+  'API key for SiliconFlow service': 'SiliconFlow サービスの API キー'
+  'Enable thinking for SiliconFlow service': 'SiliconFlow サービスで思考モードを有効化'
+  'Send enable thinking param to SiliconFlow service': 'SiliconFlow サービスに思考モード有効化パラメータを送信'
+  'Enable JSON mode for SiliconFlow service': 'SiliconFlow サービスで JSON モードを有効化'
+  'Enable JSON mode for SiliconFlow Free service': 'SiliconFlow 無料サービスで JSON モードを有効化'
+  'Tencent Mechine Translation secret ID': 'Tencent 機械翻訳の Secret ID'
+  'Tencent Mechine Translation secret Key': 'Tencent 機械翻訳の Secret Key'
+  'Gemini model to use': '使用する Gemini モデル'
+  'API key for Gemini service': 'Gemini サービスの API キー'
+  'Enable JSON mode for Gemini service': 'Gemini サービスで JSON モードを有効化'
+  'Azure endpoint': 'Azure エンドポイント'
+  'Azure API Key': 'Azure API キー'
+  'AnythingLLM url': 'AnythingLLM の URL'
+  'AnythingLLM API Key': 'AnythingLLM API キー'
+  'Dify url': 'Dify の URL'
+  'Dify API Key': 'Dify API キー'
+  'Grok model to use': '使用する Grok モデル'
+  'API key for Grok service': 'Grok サービスの API キー'
+  'Enable JSON mode for Grok service': 'Grok サービスで JSON モードを有効化'
+  'Groq model to use': '使用する Groq モデル'
+  'API key for Groq service': 'Groq サービスの API キー'
+  'Enable JSON mode for Groq service': 'Groq サービスで JSON モードを有効化'
+  'QwenMt model to use': '使用する QwenMt モデル'
+  'Base URL for QwenMt API': 'QwenMt API のベース URL'
+  'API key for QwenMt service': 'QwenMt サービスの API キー'
+  'the target domain to guide translation style for QwenMt service': 'QwenMt サービスの翻訳スタイルを指定する対象分野'
+  'OpenAI Compatible model to use': '使用する OpenAI Compatible モデル'
+  'Base URL for OpenAI Compatible service': 'OpenAI Compatible サービスのベース URL'
+  'API protocol (openai-compatible, openai-responses, or anthropic-messages)': 'API プロトコル（openai-compatible、openai-responses、または anthropic-messages）'
+  'API key for OpenAI Compatible service': 'OpenAI Compatible サービスの API キー'
+  'Timeout (seconds) for OpenAI Compatible service': 'OpenAI Compatible サービスのタイムアウト（秒）'
+  'Temperature for OpenAI Compatible service': '温度パラメータ'
+  'Reasoning effort supported by the selected model and API protocol': '選択したモデルと API プロトコルがサポートする推論強度'
+  'Send temperature to OpenAI Compatible service': 'OpenAI Compatible サービスに温度パラメータを送信'
+  'Send reasoning effort to OpenAI Compatible service': 'OpenAI Compatible サービスに推論強度を送信'
+  'Enable JSON mode for OpenAI Compatible service': 'OpenAI Compatible サービスで JSON モードを有効化'
+  'Aliyun DashScope model to use': '使用する Aliyun DashScope モデル'
+  'Base URL for Aliyun DashScope API': 'Aliyun DashScope API のベース URL'
+  'API key for Aliyun DashScope service': 'Aliyun DashScope サービスの API キー'
+  'Timeout (seconds) for Aliyun DashScope service': 'Aliyun DashScope サービスのタイムアウト（秒）'
+  'Temperature for Aliyun DashScope service': 'Aliyun DashScope サービスの温度'
+  'Send temperature to Aliyun DashScope service': 'Aliyun DashScope サービスに温度パラメータを送信'
+  'Enable JSON mode for Aliyun DashScope service': 'Aliyun DashScope サービスで JSON モードを有効化'
+  'Path to Claude Code CLI': 'Claude Code CLI のパス'
+  'Claude Code model to use': '使用する Claude Code モデル'
+  'CLI command to execute. May include arguments and will be split like a shell command (e.g., ''your-translator-command --flag value'').': '実行する CLI コマンド。引数を含めることができ、shell コマンドとして分割されます（例：''your-translator-command --flag value''）。'
+  'Command timeout in seconds': 'コマンドのタイムアウト（秒）'
+  'Optional postprocess command to run on CLI output (reads from stdin). Example: ''jq -r .result.translation''': 'CLI 出力に対して実行するオプションの後処理コマンド（stdin から読み込みます）。例：''jq -r .result.translation'''
+  'source': '原文'
+  'target': '訳文'
+  'Technical details': '技術情報'
+  'Star on GitHub': 'GitHub でスターを付ける'
+  'GUI by': 'GUI 開発者'
+  'pdf2zh Version': 'pdf2zh バージョン'
+  'BabelDOC Version': 'BabelDOC バージョン'
+  'Powered by SiliconFlow': 'SiliconFlow 提供'
+  'Auto': '自動'
+  'serif': 'セリフ体'
+  'sans-serif': 'サンセリフ体'
+  'script': '筆記体'
+  'Unset': '未設定'
+  'enabled': '有効'
+  'disabled': '無効'
+  'high': '高'
+  'max': '最大'
+  'Unknown error': '不明なエラー'
+  'Use a CSV file with source and target columns and at least one complete entry.': 'source 列と target 列があり、少なくとも 1 件の完全なデータを含む CSV ファイルを使用してください。'
+  '**Total token usage** {total} (input {prompt}, cached input {cache_hit_prompt}, output {completion})': '**トークン使用量** 合計 {total}（入力 {prompt}、キャッシュ済み入力 {cache_hit_prompt}、出力 {completion}）'
+  'Parse PDF and Create Intermediate Representation': 'PDF を解析して中間表現を作成'
+  'DetectScannedFile': 'スキャン文書を検出'
+  'Parse Page Layout': 'ページレイアウトを解析'
+  'Parse Table': '表を解析'
+  'Parse Paragraphs': '段落を解析'
+  'Parse Formulas and Styles': '数式とスタイルを解析'
+  'Automatic Term Extraction': '用語を自動抽出'
+  'Translate Paragraphs': '段落を翻訳'
+  'Typesetting': '組版'
+  'Add Fonts': 'フォントを追加'
+  'Generate drawing instructions': '描画命令を生成'
+  'Subset font': 'フォントをサブセット化'
+  'Save PDF': 'PDF を保存'
+  'e.g., CMMI|CMR': '例：CMMI|CMR'
+  'e.g., [∫∬∭∮∯∰∇∆]': '例：[∫∬∭∮∯∰∇∆]'
+  'e.g., http://host:port': '例：http://host:port'
 ko:
+  Error: 오류
+  Info: 알림
+  RPM must be a positive integer: RPM은 양의 정수여야 합니다.
+  Concurrent threads must be a positive integer: 동시 스레드 수는 양의 정수여야 합니다.
+  QPS must be a positive integer: QPS는 양의 정수여야 합니다.
+  Pool workers must be a non-negative integer: 작업자 수는 0 이상의 정수여야 합니다.
   '## File': '## 파일'
   '## PDF Output Options': '## PDF 출력 옵션'
   '## Preview': '## 미리보기'
@@ -637,7 +1507,7 @@ ko:
   Enhance compatibility (auto-enables skip_clean and disable_rich_text): 호환성 향상 (skip_clean 및 disable_rich_text 자동 활성화)
   Figure/table protection threshold: 그림/표 보호 임계값
   File: 파일
-  First: 첫 번째
+  First: 첫 페이지
   First 5 pages: 처음 5 페이지
   Follow main translation engine: 주 번역 엔진 적용
   Font pattern to identify formula text (regex, not recommended to change): 수식 텍스트를 식별할 글꼴 패턴 (정규식, 변경 비권장)
@@ -683,16 +1553,16 @@ ko:
   Skip scanned detection: 스캔 감지 건너뛰기
   Split threshold factor for short lines: 짧은 줄에 대한 분할 임계값 계수
   Starting translation...: 번역을 시작하는 중...
-  Term QPS (Queries Per Second): QPS(초당 쿼리 수)
-  Term RPM (Requests Per Minute): RPM(분당 요청 수)
-  Term concurrent threads: 동시 스레드 용어
+  Term QPS (Queries Per Second): 용어 추출 QPS(초당 쿼리 수)
+  Term RPM (Requests Per Minute): 용어 추출 RPM(분당 요청 수)
+  Term concurrent threads: 용어 추출 동시 스레드 수
   Term extraction engine: 용어 추출 엔진
-  Term pool max workers: 용어 풀 최대 작업자 수
-  Term rate limit mode: 기간별 요율 제한 모드
+  Term pool max workers: 용어 추출 최대 작업자 수
+  Term rate limit mode: 용어 추출 속도 제한 모드
   Translate: 번역
-  Translate from: 번역하기
+  Translate from: 원문 언어
   Translate table text (experimental): 표 텍스트 번역 (실험적 기능)
-  Translate to: 번역하기
+  Translate to: 번역 언어
   Translation cancelled: 번역이 취소되었습니다
   Translation complete!: 번역 완료!
   Type: 유형
@@ -703,7 +1573,151 @@ ko:
   e.g. /no_think You are a professional zh-CN native translator who needs to fluently translate text into zh-CN.: '예: /no_think 당신은 전문적인 한국어 원어민 번역가로서 텍스트를 한국어로 유창하게 번역해야 합니다.'
   e.g., 1,3,5-10: '예: 1,3,5-10'
   save automatically extracted glossary: 자동 추출 용어집 저장
+  '## File(s)': '## 파일'
+  'All translations complete!': '모든 번역이 완료되었습니다!'
+  'Download All (ZIP)': '모두 다운로드 (ZIP)'
+  'Download All Dual (ZIP)': '모든 이중 언어 PDF 다운로드 (ZIP)'
+  'Download All Glossaries (ZIP)': '모든 용어집 다운로드 (ZIP)'
+  'Download All Mono (ZIP)': '모든 단일 언어 PDF 다운로드 (ZIP)'
+  'File(s)': '파일'
+  'Select File to Preview/Download': '미리 보기/다운로드할 파일 선택'
+  'Uploaded files (this session)': '업로드한 파일 (이번 세션)'
+  '# [PDFMathTranslate Next](https://pdf2zh-next.com)': '# [PDFMathTranslate Next](https://pdf2zh-next.com)'
+  '## Processing...': '## 처리 중...'
+  'Error downloading file: {error}': '파일 다운로드 오류: {error}'
+  'Exceeds file size limit': '파일 크기 제한을 초과했습니다'
+  'Failed to process glossary file: {error}': '용어집 파일을 처리하지 못했습니다: {error}'
+  'Invalid filename': '잘못된 파일 이름'
+  'Invalid settings: {error}': '잘못된 설정: {error}'
+  'No file input provided': '파일이 제공되지 않았습니다'
+  'No link input provided': '링크가 제공되지 않았습니다'
+  'PDFMathTranslate - PDF Translation with preserved formats': 'PDFMathTranslate - 서식을 유지하는 PDF 번역'
+  'Translation error: {error}': '번역 오류: {error}'
+  'Translation failed: {error}': '번역에 실패했습니다: {error}'
+  'Whether the translator supports LLM': '번역기가 LLM을 지원하는지 여부'
+  'OpenAI model to use': '사용할 OpenAI 모델'
+  'Base URL for OpenAI API': 'OpenAI API 기본 URL'
+  'API key for OpenAI service': 'OpenAI 서비스 API 키'
+  'Timeout (seconds) for OpenAI service': 'OpenAI 서비스 시간 초과(초)'
+  'Temperature for OpenAI service': 'OpenAI 서비스 온도'
+  'Reasoning effort for OpenAI service (minimal/low/medium/high)': 'OpenAI 서비스 추론 강도(minimal/low/medium/high)'
+  'Enable JSON mode for OpenAI service': 'OpenAI 서비스에서 JSON 모드 활성화'
+  'Send temprature to OpenAI service': 'OpenAI 서비스에 temperature 매개변수 전송'
+  'Send reasoning effort to OpenAI service': 'OpenAI 서비스에 추론 강도 전송'
+  'DeepL auth key': 'DeepL 인증 키'
+  'DeepSeek model to use': '사용할 DeepSeek 모델'
+  'API key for DeepSeek service': 'DeepSeek 서비스 API 키'
+  'Enable JSON mode for DeepSeek service': 'DeepSeek 서비스에서 JSON 모드 활성화'
+  'Thinking mode for DeepSeek v4 models (enabled/disabled)': 'DeepSeek v4 모델 사고 모드(enabled/disabled)'
+  'Reasoning effort for DeepSeek thinking mode (high/max)': 'DeepSeek 사고 모드 추론 강도(high/max)'
+  'Ollama model to use': '사용할 Ollama 모델'
+  'Ollama host': 'Ollama 호스트'
+  'The max number of token to predict.': '예측할 최대 토큰 수입니다.'
+  'Xinference model to use': '사용할 Xinference 모델'
+  'Xinference host': 'Xinference 호스트'
+  'AzureOpenAI model to use': '사용할 AzureOpenAI 모델'
+  'Base URL for AzureOpenAI API': 'AzureOpenAI API 기본 URL'
+  'API key for AzureOpenAI service': 'AzureOpenAI 서비스 API 키'
+  'API version for AzureOpenAI service': 'AzureOpenAI API 버전'
+  'ModelScope model to use': '사용할 ModelScope 모델'
+  'API key for ModelScope service': 'ModelScope 서비스 API 키'
+  'Enable JSON mode for ModelScope service': 'ModelScope 서비스에서 JSON 모드 활성화'
+  'Zhipu model to use': '사용할 Zhipu 모델'
+  'API key for Zhipu service': 'Zhipu 서비스 API 키'
+  'Enable JSON mode for Zhipu service': 'Zhipu 서비스에서 JSON 모드 활성화'
+  'Base URL for SiliconFlow API': 'SiliconFlow API 기본 URL'
+  'SiliconFlow model to use': '사용할 SiliconFlow 모델'
+  'API key for SiliconFlow service': 'SiliconFlow 서비스 API 키'
+  'Enable thinking for SiliconFlow service': 'SiliconFlow 서비스에서 사고 모드 활성화'
+  'Send enable thinking param to SiliconFlow service': 'SiliconFlow 서비스에 사고 모드 활성화 매개변수 전송'
+  'Enable JSON mode for SiliconFlow service': 'SiliconFlow 서비스에서 JSON 모드 활성화'
+  'Enable JSON mode for SiliconFlow Free service': 'SiliconFlow 무료 서비스에서 JSON 모드 활성화'
+  'Tencent Mechine Translation secret ID': 'Tencent 기계 번역 Secret ID'
+  'Tencent Mechine Translation secret Key': 'Tencent 기계 번역 Secret Key'
+  'Gemini model to use': '사용할 Gemini 모델'
+  'API key for Gemini service': 'Gemini 서비스 API 키'
+  'Enable JSON mode for Gemini service': 'Gemini 서비스에서 JSON 모드 활성화'
+  'Azure endpoint': 'Azure 엔드포인트'
+  'Azure API Key': 'Azure API 키'
+  'AnythingLLM url': 'AnythingLLM URL'
+  'AnythingLLM API Key': 'AnythingLLM API 키'
+  'Dify url': 'Dify URL'
+  'Dify API Key': 'Dify API 키'
+  'Grok model to use': '사용할 Grok 모델'
+  'API key for Grok service': 'Grok 서비스 API 키'
+  'Enable JSON mode for Grok service': 'Grok 서비스에서 JSON 모드 활성화'
+  'Groq model to use': '사용할 Groq 모델'
+  'API key for Groq service': 'Groq 서비스 API 키'
+  'Enable JSON mode for Groq service': 'Groq 서비스에서 JSON 모드 활성화'
+  'QwenMt model to use': '사용할 QwenMt 모델'
+  'Base URL for QwenMt API': 'QwenMt API 기본 URL'
+  'API key for QwenMt service': 'QwenMt 서비스 API 키'
+  'the target domain to guide translation style for QwenMt service': 'QwenMt 서비스의 번역 스타일을 안내할 대상 도메인'
+  'OpenAI Compatible model to use': '사용할 OpenAI Compatible 모델'
+  'Base URL for OpenAI Compatible service': 'OpenAI Compatible 서비스 기본 URL'
+  'API protocol (openai-compatible, openai-responses, or anthropic-messages)': 'API 프로토콜(openai-compatible, openai-responses 또는 anthropic-messages)'
+  'API key for OpenAI Compatible service': 'OpenAI Compatible 서비스 API 키'
+  'Timeout (seconds) for OpenAI Compatible service': 'OpenAI Compatible 서비스 시간 초과(초)'
+  'Temperature for OpenAI Compatible service': '온도 매개변수'
+  'Reasoning effort supported by the selected model and API protocol': '선택한 모델과 API 프로토콜이 지원하는 추론 강도'
+  'Send temperature to OpenAI Compatible service': 'OpenAI Compatible 서비스에 온도 매개변수 전송'
+  'Send reasoning effort to OpenAI Compatible service': 'OpenAI Compatible 서비스에 추론 강도 전송'
+  'Enable JSON mode for OpenAI Compatible service': 'OpenAI Compatible 서비스에서 JSON 모드 활성화'
+  'Aliyun DashScope model to use': '사용할 Aliyun DashScope 모델'
+  'Base URL for Aliyun DashScope API': 'Aliyun DashScope API 기본 URL'
+  'API key for Aliyun DashScope service': 'Aliyun DashScope 서비스 API 키'
+  'Timeout (seconds) for Aliyun DashScope service': 'Aliyun DashScope 서비스 시간 초과(초)'
+  'Temperature for Aliyun DashScope service': 'Aliyun DashScope 서비스 온도'
+  'Send temperature to Aliyun DashScope service': 'Aliyun DashScope 서비스에 온도 매개변수 전송'
+  'Enable JSON mode for Aliyun DashScope service': 'Aliyun DashScope 서비스에서 JSON 모드 활성화'
+  'Path to Claude Code CLI': 'Claude Code CLI 경로'
+  'Claude Code model to use': '사용할 Claude Code 모델'
+  'CLI command to execute. May include arguments and will be split like a shell command (e.g., ''your-translator-command --flag value'').': '실행할 CLI 명령입니다. 인수를 포함할 수 있으며 셸 명령으로 분할됩니다(예: ''your-translator-command --flag value'').'
+  'Command timeout in seconds': '명령 시간 초과(초)'
+  'Optional postprocess command to run on CLI output (reads from stdin). Example: ''jq -r .result.translation''': 'CLI 출력에서 실행할 선택적 후처리 명령입니다(stdin에서 읽음). 예: ''jq -r .result.translation'''
+  'source': '원문'
+  'target': '번역문'
+  'Technical details': '기술 정보'
+  'Star on GitHub': 'GitHub에서 별표 추가'
+  'GUI by': 'GUI 개발'
+  'pdf2zh Version': 'pdf2zh 버전'
+  'BabelDOC Version': 'BabelDOC 버전'
+  'Powered by SiliconFlow': 'SiliconFlow 제공'
+  'Auto': '자동'
+  'serif': '세리프체'
+  'sans-serif': '산세리프체'
+  'script': '필기체'
+  'Unset': '설정 안 함'
+  'enabled': '사용'
+  'disabled': '사용 안 함'
+  'high': '높음'
+  'max': '최대'
+  'Unknown error': '알 수 없는 오류'
+  'Use a CSV file with source and target columns and at least one complete entry.': 'source 및 target 열과 완전한 항목이 하나 이상 있는 CSV 파일을 사용하세요.'
+  '**Total token usage** {total} (input {prompt}, cached input {cache_hit_prompt}, output {completion})': '**총 토큰 사용량** {total} (입력 {prompt}, 캐시된 입력 {cache_hit_prompt}, 출력 {completion})'
+  'Parse PDF and Create Intermediate Representation': 'PDF 분석 및 중간 표현 생성'
+  'DetectScannedFile': '스캔 파일 감지'
+  'Parse Page Layout': '페이지 레이아웃 분석'
+  'Parse Table': '표 분석'
+  'Parse Paragraphs': '단락 분석'
+  'Parse Formulas and Styles': '수식 및 스타일 분석'
+  'Automatic Term Extraction': '용어 자동 추출'
+  'Translate Paragraphs': '단락 번역'
+  'Typesetting': '조판'
+  'Add Fonts': '글꼴 추가'
+  'Generate drawing instructions': '그리기 명령 생성'
+  'Subset font': '글꼴 하위 집합 생성'
+  'Save PDF': 'PDF 저장'
+  'e.g., CMMI|CMR': '예: CMMI|CMR'
+  'e.g., [∫∬∭∮∯∰∇∆]': '예: [∫∬∭∮∯∰∇∆]'
+  'e.g., http://host:port': '예: http://host:port'
 pt:
+  Error: Erro
+  Info: Informação
+  RPM must be a positive integer: O número de solicitações por minuto (RPM) deve ser um inteiro positivo.
+  Concurrent threads must be a positive integer: O número de threads simultâneas deve ser um inteiro positivo.
+  QPS must be a positive integer: O número de consultas por segundo (QPS) deve ser um inteiro positivo.
+  Pool workers must be a non-negative integer: O número de threads de trabalho deve ser um inteiro maior ou igual a zero.
   '## File': '## Arquivo'
   '## PDF Output Options': '## Opções de Saída em PDF'
   '## Preview': '## Pré-visualização'
@@ -737,7 +1751,7 @@ pt:
   Enhance compatibility (auto-enables skip_clean and disable_rich_text): Melhorar compatibilidade (ativa automaticamente skip_clean e disable_rich_text)
   Figure/table protection threshold: Limiar de proteção de figuras/tabelas
   File: Arquivo
-  First: Primeiro
+  First: Primeira página
   First 5 pages: Primeiras 5 páginas
   Follow main translation engine: Seguir mecanismo de tradução principal
   Font pattern to identify formula text (regex, not recommended to change): Padrão de fonte para identificar texto de fórmula (regex, não recomendado alterar)
@@ -783,16 +1797,16 @@ pt:
   Skip scanned detection: Ignorar detecção de digitalização
   Split threshold factor for short lines: Fator de limite de divisão para linhas curtas
   Starting translation...: Iniciando tradução...
-  Term QPS (Queries Per Second): Termo QPS (Consultas Por Segundo)
-  Term RPM (Requests Per Minute): Termo RPM (Pedidos Por Minuto)
-  Term concurrent threads: Terminar threads simultâneas
+  Term QPS (Queries Per Second): Consultas por segundo (QPS) para extração de termos
+  Term RPM (Requests Per Minute): Solicitações por minuto (RPM) para extração de termos
+  Term concurrent threads: Threads simultâneas para extração de termos
   Term extraction engine: Motor de extração de termos
-  Term pool max workers: Número máximo de trabalhadores do pool de termos
-  Term rate limit mode: Modo de limite de taxa de termo
+  Term pool max workers: Máximo de threads de trabalho para extração de termos
+  Term rate limit mode: Limite de frequência para extração de termos
   Translate: Traduzir
-  Translate from: Traduzir de
+  Translate from: Idioma de origem
   Translate table text (experimental): Traduzir texto de tabela (experimental)
-  Translate to: Traduzir para
+  Translate to: Idioma de destino
   Translation cancelled: Tradução cancelada
   Translation complete!: Tradução concluída!
   Type: Tipo
@@ -803,7 +1817,151 @@ pt:
   e.g. /no_think You are a professional zh-CN native translator who needs to fluently translate text into zh-CN.: 'por exemplo: /no_think Você é um tradutor nativo de zh-CN profissional que precisa traduzir textos fluentemente para zh-CN.'
   e.g., 1,3,5-10: ex., 1,3,5-10
   save automatically extracted glossary: salvar glossário extraído automaticamente
+  '## File(s)': '## Arquivos'
+  'All translations complete!': 'Todas as traduções foram concluídas!'
+  'Download All (ZIP)': 'Baixar tudo (ZIP)'
+  'Download All Dual (ZIP)': 'Baixar todos os PDFs bilíngues (ZIP)'
+  'Download All Glossaries (ZIP)': 'Baixar todos os glossários (ZIP)'
+  'Download All Mono (ZIP)': 'Baixar todos os PDFs monolíngues (ZIP)'
+  'File(s)': 'Arquivos'
+  'Select File to Preview/Download': 'Selecionar arquivo para visualizar/baixar'
+  'Uploaded files (this session)': 'Arquivos enviados (nesta sessão)'
+  '# [PDFMathTranslate Next](https://pdf2zh-next.com)': '# [PDFMathTranslate Next](https://pdf2zh-next.com)'
+  '## Processing...': '## Processando...'
+  'Error downloading file: {error}': 'Erro ao baixar o arquivo: {error}'
+  'Exceeds file size limit': 'Excede o limite de tamanho do arquivo'
+  'Failed to process glossary file: {error}': 'Falha ao processar o arquivo de glossário: {error}'
+  'Invalid filename': 'Nome de arquivo inválido'
+  'Invalid settings: {error}': 'Configurações inválidas: {error}'
+  'No file input provided': 'Nenhum arquivo foi fornecido'
+  'No link input provided': 'Nenhum link foi fornecido'
+  'PDFMathTranslate - PDF Translation with preserved formats': 'PDFMathTranslate - Tradução de PDF com formatação preservada'
+  'Translation error: {error}': 'Erro de tradução: {error}'
+  'Translation failed: {error}': 'Falha na tradução: {error}'
+  'Whether the translator supports LLM': 'Se o tradutor oferece suporte a LLM'
+  'OpenAI model to use': 'Modelo OpenAI a usar'
+  'Base URL for OpenAI API': 'URL base da API OpenAI'
+  'API key for OpenAI service': 'Chave de API do serviço OpenAI'
+  'Timeout (seconds) for OpenAI service': 'Tempo limite (segundos) do serviço OpenAI'
+  'Temperature for OpenAI service': 'Temperatura do serviço OpenAI'
+  'Reasoning effort for OpenAI service (minimal/low/medium/high)': 'Nível de raciocínio do serviço OpenAI (mínimo/baixo/médio/alto)'
+  'Enable JSON mode for OpenAI service': 'Ativar o modo JSON para o serviço OpenAI'
+  'Send temprature to OpenAI service': 'Enviar a temperatura ao serviço OpenAI'
+  'Send reasoning effort to OpenAI service': 'Enviar o nível de raciocínio ao serviço OpenAI'
+  'DeepL auth key': 'Chave de autenticação do DeepL'
+  'DeepSeek model to use': 'Modelo DeepSeek a usar'
+  'API key for DeepSeek service': 'Chave de API do serviço DeepSeek'
+  'Enable JSON mode for DeepSeek service': 'Ativar o modo JSON para o serviço DeepSeek'
+  'Thinking mode for DeepSeek v4 models (enabled/disabled)': 'Modo de raciocínio para modelos DeepSeek v4 (ativado/desativado)'
+  'Reasoning effort for DeepSeek thinking mode (high/max)': 'Nível de raciocínio do modo DeepSeek (alto/máximo)'
+  'Ollama model to use': 'Modelo Ollama a usar'
+  'Ollama host': 'Host do Ollama'
+  'The max number of token to predict.': 'Número máximo de tokens a prever.'
+  'Xinference model to use': 'Modelo Xinference a usar'
+  'Xinference host': 'Host do Xinference'
+  'AzureOpenAI model to use': 'Modelo AzureOpenAI a usar'
+  'Base URL for AzureOpenAI API': 'URL base da API AzureOpenAI'
+  'API key for AzureOpenAI service': 'Chave de API do serviço AzureOpenAI'
+  'API version for AzureOpenAI service': 'Versão da API AzureOpenAI'
+  'ModelScope model to use': 'Modelo ModelScope a usar'
+  'API key for ModelScope service': 'Chave de API do serviço ModelScope'
+  'Enable JSON mode for ModelScope service': 'Ativar o modo JSON para o serviço ModelScope'
+  'Zhipu model to use': 'Modelo Zhipu a usar'
+  'API key for Zhipu service': 'Chave de API do serviço Zhipu'
+  'Enable JSON mode for Zhipu service': 'Ativar o modo JSON para o serviço Zhipu'
+  'Base URL for SiliconFlow API': 'URL base da API SiliconFlow'
+  'SiliconFlow model to use': 'Modelo SiliconFlow a usar'
+  'API key for SiliconFlow service': 'Chave de API do serviço SiliconFlow'
+  'Enable thinking for SiliconFlow service': 'Ativar o modo de raciocínio para o serviço SiliconFlow'
+  'Send enable thinking param to SiliconFlow service': 'Enviar o parâmetro de ativação do modo de raciocínio ao serviço SiliconFlow'
+  'Enable JSON mode for SiliconFlow service': 'Ativar o modo JSON para o serviço SiliconFlow'
+  'Enable JSON mode for SiliconFlow Free service': 'Ativar o modo JSON para o serviço gratuito SiliconFlow'
+  'Tencent Mechine Translation secret ID': 'ID secreto do Tencent Machine Translation'
+  'Tencent Mechine Translation secret Key': 'Chave secreta do Tencent Machine Translation'
+  'Gemini model to use': 'Modelo Gemini a usar'
+  'API key for Gemini service': 'Chave de API do serviço Gemini'
+  'Enable JSON mode for Gemini service': 'Ativar o modo JSON para o serviço Gemini'
+  'Azure endpoint': 'Endpoint do Azure'
+  'Azure API Key': 'Chave de API do Azure'
+  'AnythingLLM url': 'URL do AnythingLLM'
+  'AnythingLLM API Key': 'Chave de API do AnythingLLM'
+  'Dify url': 'URL do Dify'
+  'Dify API Key': 'Chave de API do Dify'
+  'Grok model to use': 'Modelo Grok a usar'
+  'API key for Grok service': 'Chave de API do serviço Grok'
+  'Enable JSON mode for Grok service': 'Ativar o modo JSON para o serviço Grok'
+  'Groq model to use': 'Modelo Groq a usar'
+  'API key for Groq service': 'Chave de API do serviço Groq'
+  'Enable JSON mode for Groq service': 'Ativar o modo JSON para o serviço Groq'
+  'QwenMt model to use': 'Modelo QwenMt a usar'
+  'Base URL for QwenMt API': 'URL base da API QwenMt'
+  'API key for QwenMt service': 'Chave de API do serviço QwenMt'
+  'the target domain to guide translation style for QwenMt service': 'Domínio de destino para orientar o estilo de tradução do serviço QwenMt'
+  'OpenAI Compatible model to use': 'Modelo compatível com OpenAI a usar'
+  'Base URL for OpenAI Compatible service': 'URL base do serviço compatível com OpenAI'
+  'API protocol (openai-compatible, openai-responses, or anthropic-messages)': 'Protocolo de API (openai-compatible, openai-responses ou anthropic-messages)'
+  'API key for OpenAI Compatible service': 'Chave de API do serviço compatível com OpenAI'
+  'Timeout (seconds) for OpenAI Compatible service': 'Tempo limite (segundos) do serviço compatível com OpenAI'
+  'Temperature for OpenAI Compatible service': 'Temperatura do serviço compatível com OpenAI'
+  'Reasoning effort supported by the selected model and API protocol': 'Nível de raciocínio compatível com o modelo e o protocolo de API selecionados'
+  'Send temperature to OpenAI Compatible service': 'Enviar a temperatura ao serviço compatível com OpenAI'
+  'Send reasoning effort to OpenAI Compatible service': 'Enviar o nível de raciocínio ao serviço compatível com OpenAI'
+  'Enable JSON mode for OpenAI Compatible service': 'Ativar o modo JSON para o serviço compatível com OpenAI'
+  'Aliyun DashScope model to use': 'Modelo Aliyun DashScope a usar'
+  'Base URL for Aliyun DashScope API': 'URL base da API Aliyun DashScope'
+  'API key for Aliyun DashScope service': 'Chave de API do serviço Aliyun DashScope'
+  'Timeout (seconds) for Aliyun DashScope service': 'Tempo limite (segundos) do serviço Aliyun DashScope'
+  'Temperature for Aliyun DashScope service': 'Temperatura do serviço Aliyun DashScope'
+  'Send temperature to Aliyun DashScope service': 'Enviar a temperatura ao serviço Aliyun DashScope'
+  'Enable JSON mode for Aliyun DashScope service': 'Ativar o modo JSON para o serviço Aliyun DashScope'
+  'Path to Claude Code CLI': 'Caminho para a CLI do Claude Code'
+  'Claude Code model to use': 'Modelo Claude Code a usar'
+  'CLI command to execute. May include arguments and will be split like a shell command (e.g., ''your-translator-command --flag value'').': 'Comando CLI a executar. Pode incluir argumentos e será dividido como um comando de shell (por exemplo, “your-translator-command --flag value”).'
+  'Command timeout in seconds': 'Tempo limite do comando em segundos'
+  'Optional postprocess command to run on CLI output (reads from stdin). Example: ''jq -r .result.translation''': 'Comando opcional de pós-processamento da saída da CLI (lê de stdin). Exemplo: “jq -r .result.translation”'
+  'source': 'Texto de origem'
+  'target': 'Tradução'
+  'Technical details': 'Detalhes técnicos'
+  'Star on GitHub': 'Dar uma estrela no GitHub'
+  'GUI by': 'Interface por'
+  'pdf2zh Version': 'Versão do pdf2zh'
+  'BabelDOC Version': 'Versão do BabelDOC'
+  'Powered by SiliconFlow': 'Com tecnologia da SiliconFlow'
+  'Auto': 'Automático'
+  'serif': 'Com serifa'
+  'sans-serif': 'Sem serifa'
+  'script': 'Manuscrita'
+  'Unset': 'Não definido'
+  'enabled': 'Ativado'
+  'disabled': 'Desativado'
+  'high': 'Alto'
+  'max': 'Máximo'
+  'Unknown error': 'Erro desconhecido'
+  'Use a CSV file with source and target columns and at least one complete entry.': 'Use um arquivo CSV com as colunas source e target e pelo menos uma entrada completa.'
+  '**Total token usage** {total} (input {prompt}, cached input {cache_hit_prompt}, output {completion})': '**Total de tokens** {total} (entrada {prompt}, entrada em cache {cache_hit_prompt}, saída {completion})'
+  'Parse PDF and Create Intermediate Representation': 'Analisar PDF e criar representação intermediária'
+  'DetectScannedFile': 'Detectar documentos digitalizados'
+  'Parse Page Layout': 'Analisar layout da página'
+  'Parse Table': 'Analisar tabela'
+  'Parse Paragraphs': 'Analisar parágrafos'
+  'Parse Formulas and Styles': 'Analisar fórmulas e estilos'
+  'Automatic Term Extraction': 'Extração automática de termos'
+  'Translate Paragraphs': 'Traduzir parágrafos'
+  'Typesetting': 'Composição tipográfica'
+  'Add Fonts': 'Adicionar fontes'
+  'Generate drawing instructions': 'Gerar instruções de desenho'
+  'Subset font': 'Criar subconjunto da fonte'
+  'Save PDF': 'Salvar PDF'
+  'e.g., CMMI|CMR': 'ex.: CMMI|CMR'
+  'e.g., [∫∬∭∮∯∰∇∆]': 'ex.: [∫∬∭∮∯∰∇∆]'
+  'e.g., http://host:port': 'ex.: http://host:port'
 ru:
+  Error: Ошибка
+  Info: Информация
+  RPM must be a positive integer: Число запросов в минуту (RPM) должно быть целым и положительным.
+  Concurrent threads must be a positive integer: Число параллельных потоков должно быть целым и положительным.
+  QPS must be a positive integer: Число запросов в секунду (QPS) должно быть целым и положительным.
+  Pool workers must be a non-negative integer: Число рабочих потоков должно быть целым и неотрицательным.
   '## File': '## Файл'
   '## PDF Output Options': '## Параметры вывода в PDF'
   '## Preview': '## Предпросмотр'
@@ -837,7 +1995,7 @@ ru:
   Enhance compatibility (auto-enables skip_clean and disable_rich_text): Улучшить совместимость (автоматически включает skip_clean и disable_rich_text)
   Figure/table protection threshold: Порог защиты рисунков/таблиц
   File: Файл
-  First: Первый
+  First: Первая страница
   First 5 pages: Первые 5 страниц
   Follow main translation engine: Следовать основному движку перевода
   Font pattern to identify formula text (regex, not recommended to change): Шаблон шрифта для определения текста формул (regex, не рекомендуется изменять)
@@ -883,16 +2041,16 @@ ru:
   Skip scanned detection: Пропустить проверку сканирования
   Split threshold factor for short lines: Коэффициент порога разделения для коротких строк
   Starting translation...: Начинается перевод...
-  Term QPS (Queries Per Second): QPS (запросов в секунду)
-  Term RPM (Requests Per Minute): Термин RPM (запросов в минуту)
-  Term concurrent threads: Количество одновременных потоков
+  Term QPS (Queries Per Second): Запросы в секунду (QPS) для извлечения терминов
+  Term RPM (Requests Per Minute): Запросы в минуту (RPM) для извлечения терминов
+  Term concurrent threads: Параллельные потоки для извлечения терминов
   Term extraction engine: Движок извлечения терминов
-  Term pool max workers: Максимум потоков обработки терминов
-  Term rate limit mode: Режим ограничения частоты терминов
+  Term pool max workers: Максимум рабочих потоков для извлечения терминов
+  Term rate limit mode: Ограничение частоты запросов для извлечения терминов
   Translate: Перевести
-  Translate from: Перевести с
+  Translate from: Исходный язык
   Translate table text (experimental): Перевод текста таблицы (экспериментальная функция)
-  Translate to: Перевести
+  Translate to: Язык перевода
   Translation cancelled: Перевод отменён
   Translation complete!: Перевод завершён!
   Type: Тип
@@ -903,7 +2061,151 @@ ru:
   e.g. /no_think You are a professional zh-CN native translator who needs to fluently translate text into zh-CN.: 'например: /без_мысли Вы профессиональный носитель русского языка, который должен бегло переводить тексты на русский.'
   e.g., 1,3,5-10: напр., 1,3,5-10
   save automatically extracted glossary: сохранить автоматически извлечённый глоссарий
+  '## File(s)': '## Файлы'
+  'All translations complete!': 'Перевод всех файлов завершён!'
+  'Download All (ZIP)': 'Скачать всё (ZIP)'
+  'Download All Dual (ZIP)': 'Скачать все двуязычные PDF (ZIP)'
+  'Download All Glossaries (ZIP)': 'Скачать все глоссарии (ZIP)'
+  'Download All Mono (ZIP)': 'Скачать все одноязычные PDF (ZIP)'
+  'File(s)': 'Файлы'
+  'Select File to Preview/Download': 'Выберите файл для просмотра/скачивания'
+  'Uploaded files (this session)': 'Загруженные файлы (эта сессия)'
+  '# [PDFMathTranslate Next](https://pdf2zh-next.com)': '# [PDFMathTranslate Next](https://pdf2zh-next.com)'
+  '## Processing...': '## Обработка...'
+  'Error downloading file: {error}': 'Ошибка при скачивании файла: {error}'
+  'Exceeds file size limit': 'Размер файла превышает допустимый предел'
+  'Failed to process glossary file: {error}': 'Не удалось обработать файл глоссария: {error}'
+  'Invalid filename': 'Недопустимое имя файла'
+  'Invalid settings: {error}': 'Недопустимые настройки: {error}'
+  'No file input provided': 'Файл не указан'
+  'No link input provided': 'Ссылка не указана'
+  'PDFMathTranslate - PDF Translation with preserved formats': 'PDFMathTranslate — перевод PDF с сохранением форматирования'
+  'Translation error: {error}': 'Ошибка перевода: {error}'
+  'Translation failed: {error}': 'Не удалось выполнить перевод: {error}'
+  'Whether the translator supports LLM': 'Поддерживает ли переводчик LLM'
+  'OpenAI model to use': 'Используемая модель OpenAI'
+  'Base URL for OpenAI API': 'Базовый URL API OpenAI'
+  'API key for OpenAI service': 'Ключ API сервиса OpenAI'
+  'Timeout (seconds) for OpenAI service': 'Тайм-аут сервиса OpenAI (секунды)'
+  'Temperature for OpenAI service': 'Температура сервиса OpenAI'
+  'Reasoning effort for OpenAI service (minimal/low/medium/high)': 'Уровень рассуждений для сервиса OpenAI (минимальный/низкий/средний/высокий)'
+  'Enable JSON mode for OpenAI service': 'Включить режим JSON для сервиса OpenAI'
+  'Send temprature to OpenAI service': 'Передавать температуру сервису OpenAI'
+  'Send reasoning effort to OpenAI service': 'Передавать уровень рассуждений сервису OpenAI'
+  'DeepL auth key': 'Ключ авторизации DeepL'
+  'DeepSeek model to use': 'Используемая модель DeepSeek'
+  'API key for DeepSeek service': 'Ключ API сервиса DeepSeek'
+  'Enable JSON mode for DeepSeek service': 'Включить режим JSON для сервиса DeepSeek'
+  'Thinking mode for DeepSeek v4 models (enabled/disabled)': 'Режим рассуждений для моделей DeepSeek v4 (включён/выключен)'
+  'Reasoning effort for DeepSeek thinking mode (high/max)': 'Уровень рассуждений в режиме DeepSeek (высокий/максимальный)'
+  'Ollama model to use': 'Используемая модель Ollama'
+  'Ollama host': 'Хост Ollama'
+  'The max number of token to predict.': 'Максимальное число прогнозируемых токенов.'
+  'Xinference model to use': 'Используемая модель Xinference'
+  'Xinference host': 'Хост Xinference'
+  'AzureOpenAI model to use': 'Используемая модель AzureOpenAI'
+  'Base URL for AzureOpenAI API': 'Базовый URL API AzureOpenAI'
+  'API key for AzureOpenAI service': 'Ключ API сервиса AzureOpenAI'
+  'API version for AzureOpenAI service': 'Версия API AzureOpenAI'
+  'ModelScope model to use': 'Используемая модель ModelScope'
+  'API key for ModelScope service': 'Ключ API сервиса ModelScope'
+  'Enable JSON mode for ModelScope service': 'Включить режим JSON для сервиса ModelScope'
+  'Zhipu model to use': 'Используемая модель Zhipu'
+  'API key for Zhipu service': 'Ключ API сервиса Zhipu'
+  'Enable JSON mode for Zhipu service': 'Включить режим JSON для сервиса Zhipu'
+  'Base URL for SiliconFlow API': 'Базовый URL API SiliconFlow'
+  'SiliconFlow model to use': 'Используемая модель SiliconFlow'
+  'API key for SiliconFlow service': 'Ключ API сервиса SiliconFlow'
+  'Enable thinking for SiliconFlow service': 'Включить режим рассуждений для сервиса SiliconFlow'
+  'Send enable thinking param to SiliconFlow service': 'Передавать сервису SiliconFlow параметр включения режима рассуждений'
+  'Enable JSON mode for SiliconFlow service': 'Включить режим JSON для сервиса SiliconFlow'
+  'Enable JSON mode for SiliconFlow Free service': 'Включить режим JSON для бесплатного сервиса SiliconFlow'
+  'Tencent Mechine Translation secret ID': 'Секретный идентификатор Tencent Machine Translation'
+  'Tencent Mechine Translation secret Key': 'Секретный ключ Tencent Machine Translation'
+  'Gemini model to use': 'Используемая модель Gemini'
+  'API key for Gemini service': 'Ключ API сервиса Gemini'
+  'Enable JSON mode for Gemini service': 'Включить режим JSON для сервиса Gemini'
+  'Azure endpoint': 'Конечная точка Azure'
+  'Azure API Key': 'Ключ API Azure'
+  'AnythingLLM url': 'URL AnythingLLM'
+  'AnythingLLM API Key': 'Ключ API AnythingLLM'
+  'Dify url': 'URL Dify'
+  'Dify API Key': 'Ключ API Dify'
+  'Grok model to use': 'Используемая модель Grok'
+  'API key for Grok service': 'Ключ API сервиса Grok'
+  'Enable JSON mode for Grok service': 'Включить режим JSON для сервиса Grok'
+  'Groq model to use': 'Используемая модель Groq'
+  'API key for Groq service': 'Ключ API сервиса Groq'
+  'Enable JSON mode for Groq service': 'Включить режим JSON для сервиса Groq'
+  'QwenMt model to use': 'Используемая модель QwenMt'
+  'Base URL for QwenMt API': 'Базовый URL API QwenMt'
+  'API key for QwenMt service': 'Ключ API сервиса QwenMt'
+  'the target domain to guide translation style for QwenMt service': 'Целевая предметная область, задающая стиль перевода для сервиса QwenMt'
+  'OpenAI Compatible model to use': 'Используемая модель, совместимая с OpenAI'
+  'Base URL for OpenAI Compatible service': 'Базовый URL сервиса, совместимого с OpenAI'
+  'API protocol (openai-compatible, openai-responses, or anthropic-messages)': 'Протокол API (openai-compatible, openai-responses или anthropic-messages)'
+  'API key for OpenAI Compatible service': 'Ключ API сервиса, совместимого с OpenAI'
+  'Timeout (seconds) for OpenAI Compatible service': 'Тайм-аут сервиса, совместимого с OpenAI (секунды)'
+  'Temperature for OpenAI Compatible service': 'Температура сервиса, совместимого с OpenAI'
+  'Reasoning effort supported by the selected model and API protocol': 'Уровень рассуждений, поддерживаемый выбранной моделью и протоколом API'
+  'Send temperature to OpenAI Compatible service': 'Передавать температуру сервису, совместимому с OpenAI'
+  'Send reasoning effort to OpenAI Compatible service': 'Передавать уровень рассуждений сервису, совместимому с OpenAI'
+  'Enable JSON mode for OpenAI Compatible service': 'Включить режим JSON для сервиса, совместимого с OpenAI'
+  'Aliyun DashScope model to use': 'Используемая модель Aliyun DashScope'
+  'Base URL for Aliyun DashScope API': 'Базовый URL API Aliyun DashScope'
+  'API key for Aliyun DashScope service': 'Ключ API сервиса Aliyun DashScope'
+  'Timeout (seconds) for Aliyun DashScope service': 'Тайм-аут сервиса Aliyun DashScope (секунды)'
+  'Temperature for Aliyun DashScope service': 'Температура сервиса Aliyun DashScope'
+  'Send temperature to Aliyun DashScope service': 'Передавать температуру сервису Aliyun DashScope'
+  'Enable JSON mode for Aliyun DashScope service': 'Включить режим JSON для сервиса Aliyun DashScope'
+  'Path to Claude Code CLI': 'Путь к CLI Claude Code'
+  'Claude Code model to use': 'Используемая модель Claude Code'
+  'CLI command to execute. May include arguments and will be split like a shell command (e.g., ''your-translator-command --flag value'').': 'Команда CLI для выполнения. Может содержать аргументы и будет разделена как команда оболочки (например, «your-translator-command --flag value»).'
+  'Command timeout in seconds': 'Тайм-аут команды в секундах'
+  'Optional postprocess command to run on CLI output (reads from stdin). Example: ''jq -r .result.translation''': 'Необязательная команда постобработки вывода CLI (читает из stdin). Пример: «jq -r .result.translation»'
+  'source': 'Исходный текст'
+  'target': 'Перевод'
+  'Technical details': 'Технические сведения'
+  'Star on GitHub': 'Поставить звезду на GitHub'
+  'GUI by': 'Разработчики интерфейса'
+  'pdf2zh Version': 'Версия pdf2zh'
+  'BabelDOC Version': 'Версия BabelDOC'
+  'Powered by SiliconFlow': 'При поддержке SiliconFlow'
+  'Auto': 'Автоматически'
+  'serif': 'С засечками'
+  'sans-serif': 'Без засечек'
+  'script': 'Рукописный'
+  'Unset': 'Не задано'
+  'enabled': 'Включено'
+  'disabled': 'Отключено'
+  'high': 'Высокая'
+  'max': 'Максимальная'
+  'Unknown error': 'Неизвестная ошибка'
+  'Use a CSV file with source and target columns and at least one complete entry.': 'Используйте CSV-файл со столбцами source и target и хотя бы одной полной записью.'
+  '**Total token usage** {total} (input {prompt}, cached input {cache_hit_prompt}, output {completion})': '**Всего токенов** {total} (ввод {prompt}, из кеша {cache_hit_prompt}, вывод {completion})'
+  'Parse PDF and Create Intermediate Representation': 'Разбор PDF и создание промежуточного представления'
+  'DetectScannedFile': 'Определение сканированных документов'
+  'Parse Page Layout': 'Анализ макета страницы'
+  'Parse Table': 'Разбор таблицы'
+  'Parse Paragraphs': 'Разбор абзацев'
+  'Parse Formulas and Styles': 'Разбор формул и стилей'
+  'Automatic Term Extraction': 'Автоматическое извлечение терминов'
+  'Translate Paragraphs': 'Перевод абзацев'
+  'Typesetting': 'Вёрстка'
+  'Add Fonts': 'Добавление шрифтов'
+  'Generate drawing instructions': 'Создание инструкций для отрисовки'
+  'Subset font': 'Создание подмножества шрифта'
+  'Save PDF': 'Сохранение PDF'
+  'e.g., CMMI|CMR': 'например, CMMI|CMR'
+  'e.g., [∫∬∭∮∯∰∇∆]': 'например, [∫∬∭∮∯∰∇∆]'
+  'e.g., http://host:port': 'например, http://host:port'
 zh:
+  Error: 错误
+  Info: 提示
+  RPM must be a positive integer: 每分钟请求数（RPM）必须为正整数。
+  Concurrent threads must be a positive integer: 并发线程数必须为正整数。
+  QPS must be a positive integer: 每秒查询数（QPS）必须为正整数。
+  Pool workers must be a non-negative integer: 工作线程数必须为非负整数。
   '## File': '## 文件'
   '## PDF Output Options': '## PDF 输出选项'
   '## Preview': '## 预览'
@@ -937,7 +2239,7 @@ zh:
   Enhance compatibility (auto-enables skip_clean and disable_rich_text): 增强兼容性（自动启用 skip_clean 和 disable_rich_text）
   Figure/table protection threshold: 图表保护阈值
   File: 文件
-  First: 首先
+  First: 第一页
   First 5 pages: 前 5 页
   Follow main translation engine: 跟随主翻译引擎
   Font pattern to identify formula text (regex, not recommended to change): 用于识别公式文本的字体模式（正则表达式，不建议更改）
@@ -983,16 +2285,16 @@ zh:
   Skip scanned detection: 跳过扫描检测
   Split threshold factor for short lines: 短行分割阈值系数
   Starting translation...: 开始翻译...
-  Term QPS (Queries Per Second): 术语 QPS（每秒查询数）
-  Term RPM (Requests Per Minute): 术语 RPM（每分钟请求数）
-  Term concurrent threads: 术语并发线程
+  Term QPS (Queries Per Second): 术语提取 QPS（每秒查询数）
+  Term RPM (Requests Per Minute): 术语提取 RPM（每分钟请求数）
+  Term concurrent threads: 术语提取并发线程数
   Term extraction engine: 术语提取引擎
-  Term pool max workers: 术语池最大工作线程数
-  Term rate limit mode: 术语速率限制模式
+  Term pool max workers: 术语提取最大工作线程数
+  Term rate limit mode: 术语提取限速模式
   Translate: 翻译
-  Translate from: 从...翻译
+  Translate from: 源语言
   Translate table text (experimental): 翻译表格文本（实验性功能）
-  Translate to: 翻译为
+  Translate to: 目标语言
   Translation cancelled: 翻译已取消
   Translation complete!: 翻译完成！
   Type: 类型
@@ -1003,7 +2305,151 @@ zh:
   e.g. /no_think You are a professional zh-CN native translator who needs to fluently translate text into zh-CN.: 例如：/no_think 你是一名专业的简体中文母语译者，需要流利地将文本翻译为简体中文。
   e.g., 1,3,5-10: 例如：1、3、5-10
   save automatically extracted glossary: 保存自动提取的术语表
+  '## File(s)': '## 文件'
+  'All translations complete!': '所有翻译已完成！'
+  'Download All (ZIP)': '下载全部（ZIP）'
+  'Download All Dual (ZIP)': '下载全部双语 PDF（ZIP）'
+  'Download All Glossaries (ZIP)': '下载全部术语表（ZIP）'
+  'Download All Mono (ZIP)': '下载全部单语 PDF（ZIP）'
+  'File(s)': '文件'
+  'Select File to Preview/Download': '选择要预览/下载的文件'
+  'Uploaded files (this session)': '已上传文件（本次会话）'
+  '# [PDFMathTranslate Next](https://pdf2zh-next.com)': '# [PDFMathTranslate Next](https://pdf2zh-next.com)'
+  '## Processing...': '## 正在处理...'
+  'Error downloading file: {error}': '下载文件时出错：{error}'
+  'Exceeds file size limit': '超过文件大小限制'
+  'Failed to process glossary file: {error}': '术语表文件处理失败：{error}'
+  'Invalid filename': '文件名无效'
+  'Invalid settings: {error}': '设置无效：{error}'
+  'No file input provided': '未提供文件'
+  'No link input provided': '未提供链接'
+  'PDFMathTranslate - PDF Translation with preserved formats': 'PDFMathTranslate - 保留格式的 PDF 翻译'
+  'Translation error: {error}': '翻译错误：{error}'
+  'Translation failed: {error}': '翻译失败：{error}'
+  'Whether the translator supports LLM': '是否支持 LLM'
+  'OpenAI model to use': '要使用的 OpenAI 模型'
+  'Base URL for OpenAI API': 'OpenAI API 基础 URL'
+  'API key for OpenAI service': 'OpenAI 服务 API 密钥'
+  'Timeout (seconds) for OpenAI service': 'OpenAI 服务超时时间（秒）'
+  'Temperature for OpenAI service': 'OpenAI 服务温度'
+  'Reasoning effort for OpenAI service (minimal/low/medium/high)': 'OpenAI 服务推理强度（minimal/low/medium/high）'
+  'Enable JSON mode for OpenAI service': '为 OpenAI 服务启用 JSON 模式'
+  'Send temprature to OpenAI service': '向 OpenAI 服务发送 temperature 参数'
+  'Send reasoning effort to OpenAI service': '向 OpenAI 服务发送推理强度'
+  'DeepL auth key': 'DeepL 认证密钥'
+  'DeepSeek model to use': '要使用的 DeepSeek 模型'
+  'API key for DeepSeek service': 'DeepSeek 服务 API 密钥'
+  'Enable JSON mode for DeepSeek service': '为 DeepSeek 服务启用 JSON 模式'
+  'Thinking mode for DeepSeek v4 models (enabled/disabled)': 'DeepSeek v4 模型思考模式（enabled/disabled）'
+  'Reasoning effort for DeepSeek thinking mode (high/max)': 'DeepSeek 思考模式的推理强度（high/max）'
+  'Ollama model to use': '要使用的 Ollama 模型'
+  'Ollama host': 'Ollama 主机'
+  'The max number of token to predict.': '要预测的最大 token 数。'
+  'Xinference model to use': '要使用的 Xinference 模型'
+  'Xinference host': 'Xinference 主机'
+  'AzureOpenAI model to use': '要使用的 AzureOpenAI 模型'
+  'Base URL for AzureOpenAI API': 'AzureOpenAI API 基础 URL'
+  'API key for AzureOpenAI service': 'AzureOpenAI 服务 API 密钥'
+  'API version for AzureOpenAI service': 'AzureOpenAI API 版本'
+  'ModelScope model to use': '要使用的 ModelScope 模型'
+  'API key for ModelScope service': 'ModelScope 服务 API 密钥'
+  'Enable JSON mode for ModelScope service': '为 ModelScope 服务启用 JSON 模式'
+  'Zhipu model to use': '要使用的智谱模型'
+  'API key for Zhipu service': '智谱服务 API 密钥'
+  'Enable JSON mode for Zhipu service': '为智谱服务启用 JSON 模式'
+  'Base URL for SiliconFlow API': 'SiliconFlow API 基础 URL'
+  'SiliconFlow model to use': '要使用的 SiliconFlow 模型'
+  'API key for SiliconFlow service': 'SiliconFlow 服务 API 密钥'
+  'Enable thinking for SiliconFlow service': '为 SiliconFlow 服务启用思考模式'
+  'Send enable thinking param to SiliconFlow service': '向 SiliconFlow 服务发送启用思考参数'
+  'Enable JSON mode for SiliconFlow service': '为 SiliconFlow 服务启用 JSON 模式'
+  'Enable JSON mode for SiliconFlow Free service': '为 SiliconFlow 免费服务启用 JSON 模式'
+  'Tencent Mechine Translation secret ID': '腾讯机器翻译 Secret ID'
+  'Tencent Mechine Translation secret Key': '腾讯机器翻译 Secret Key'
+  'Gemini model to use': '要使用的 Gemini 模型'
+  'API key for Gemini service': 'Gemini 服务 API 密钥'
+  'Enable JSON mode for Gemini service': '为 Gemini 服务启用 JSON 模式'
+  'Azure endpoint': 'Azure 端点'
+  'Azure API Key': 'Azure API 密钥'
+  'AnythingLLM url': 'AnythingLLM URL'
+  'AnythingLLM API Key': 'AnythingLLM API 密钥'
+  'Dify url': 'Dify URL'
+  'Dify API Key': 'Dify API 密钥'
+  'Grok model to use': '要使用的 Grok 模型'
+  'API key for Grok service': 'Grok 服务 API 密钥'
+  'Enable JSON mode for Grok service': '为 Grok 服务启用 JSON 模式'
+  'Groq model to use': '要使用的 Groq 模型'
+  'API key for Groq service': 'Groq 服务 API 密钥'
+  'Enable JSON mode for Groq service': '为 Groq 服务启用 JSON 模式'
+  'QwenMt model to use': '要使用的 QwenMt 模型'
+  'Base URL for QwenMt API': 'QwenMt API 基础 URL'
+  'API key for QwenMt service': 'QwenMt 服务 API 密钥'
+  'the target domain to guide translation style for QwenMt service': '用于指导 QwenMt 服务翻译风格的目标领域'
+  'OpenAI Compatible model to use': '要使用的 OpenAI Compatible 模型'
+  'Base URL for OpenAI Compatible service': 'OpenAI Compatible 服务基础 URL'
+  'API protocol (openai-compatible, openai-responses, or anthropic-messages)': 'API 协议（openai-compatible、openai-responses 或 anthropic-messages）'
+  'API key for OpenAI Compatible service': 'OpenAI Compatible 服务 API 密钥'
+  'Timeout (seconds) for OpenAI Compatible service': 'OpenAI Compatible 服务超时时间（秒）'
+  'Temperature for OpenAI Compatible service': '温度参数'
+  'Reasoning effort supported by the selected model and API protocol': '所选模型和 API 协议支持的推理强度'
+  'Send temperature to OpenAI Compatible service': '向 OpenAI Compatible 服务发送温度参数'
+  'Send reasoning effort to OpenAI Compatible service': '向 OpenAI Compatible 服务发送推理强度'
+  'Enable JSON mode for OpenAI Compatible service': '为 OpenAI Compatible 服务启用 JSON 模式'
+  'Aliyun DashScope model to use': '要使用的阿里云 DashScope 模型'
+  'Base URL for Aliyun DashScope API': '阿里云 DashScope API 基础 URL'
+  'API key for Aliyun DashScope service': '阿里云 DashScope 服务 API 密钥'
+  'Timeout (seconds) for Aliyun DashScope service': '阿里云 DashScope 服务超时时间（秒）'
+  'Temperature for Aliyun DashScope service': '阿里云 DashScope 服务温度'
+  'Send temperature to Aliyun DashScope service': '向阿里云 DashScope 服务发送温度参数'
+  'Enable JSON mode for Aliyun DashScope service': '为阿里云 DashScope 服务启用 JSON 模式'
+  'Path to Claude Code CLI': 'Claude Code CLI 路径'
+  'Claude Code model to use': '要使用的 Claude Code 模型'
+  'CLI command to execute. May include arguments and will be split like a shell command (e.g., ''your-translator-command --flag value'').': '要执行的 CLI 命令。可包含参数，并会按 shell 命令拆分（例如：''your-translator-command --flag value''）。'
+  'Command timeout in seconds': '命令超时时间（秒）'
+  'Optional postprocess command to run on CLI output (reads from stdin). Example: ''jq -r .result.translation''': '可选的 CLI 输出后处理命令（从 stdin 读取）。示例：''jq -r .result.translation'''
+  'source': '原文'
+  'target': '译文'
+  'Technical details': '技术详情'
+  'Star on GitHub': '在 GitHub 上加星'
+  'GUI by': '界面开发'
+  'pdf2zh Version': 'pdf2zh 版本'
+  'BabelDOC Version': 'BabelDOC 版本'
+  'Powered by SiliconFlow': '由 SiliconFlow 提供支持'
+  'Auto': '自动'
+  'serif': '衬线体'
+  'sans-serif': '无衬线体'
+  'script': '手写体'
+  'Unset': '未设置'
+  'enabled': '启用'
+  'disabled': '禁用'
+  'high': '高'
+  'max': '最高'
+  'Unknown error': '未知错误'
+  'Use a CSV file with source and target columns and at least one complete entry.': '请使用包含 source 和 target 两列且至少有一条完整记录的 CSV 文件。'
+  '**Total token usage** {total} (input {prompt}, cached input {cache_hit_prompt}, output {completion})': '**令牌用量** 总计 {total}（输入 {prompt}，缓存命中 {cache_hit_prompt}，输出 {completion}）'
+  'Parse PDF and Create Intermediate Representation': '解析 PDF 并创建中间表示'
+  'DetectScannedFile': '检测扫描件'
+  'Parse Page Layout': '分析页面布局'
+  'Parse Table': '解析表格'
+  'Parse Paragraphs': '解析段落'
+  'Parse Formulas and Styles': '解析公式和样式'
+  'Automatic Term Extraction': '自动提取术语'
+  'Translate Paragraphs': '翻译段落'
+  'Typesetting': '排版'
+  'Add Fonts': '添加字体'
+  'Generate drawing instructions': '生成绘制指令'
+  'Subset font': '提取字体子集'
+  'Save PDF': '保存 PDF'
+  'e.g., CMMI|CMR': '例如：CMMI|CMR'
+  'e.g., [∫∬∭∮∯∰∇∆]': '例如：[∫∬∭∮∯∰∇∆]'
+  'e.g., http://host:port': '例如：http://host:port'
 zh-TW:
+  Error: 錯誤
+  Info: 提示
+  RPM must be a positive integer: 每分鐘請求數（RPM）必須為正整數。
+  Concurrent threads must be a positive integer: 並行執行緒數必須為正整數。
+  QPS must be a positive integer: 每秒查詢數（QPS）必須為正整數。
+  Pool workers must be a non-negative integer: 工作執行緒數必須為非負整數。
   '## File': '## 檔案'
   '## PDF Output Options': '## PDF 輸出選項'
   '## Preview': '## 預覽'
@@ -1030,14 +2476,14 @@ zh-TW:
   Disable rich text translation (maybe improve compatibility): 停用豐富文字翻譯（可能提升相容性）
   Document Preview: 文件預覽
   Download Translation (Dual): 下載翻譯（雙語）
-  Download Translation (Mono): 下載翻譯 (單聲道)
+  Download Translation (Mono): 下載翻譯（單語版）
   Download automatically extracted glossary: 下載自動擷取的詞彙表
   Effective only when a page range is specified.: 僅在指定頁面範圍時有效。
   Enable auto term extraction: 啟用自動術語擷取
   Enhance compatibility (auto-enables skip_clean and disable_rich_text): 增強相容性（自動啟用 skip_clean 和 disable_rich_text）
   Figure/table protection threshold: 圖表/表格保護閾值
   File: 檔案
-  First: 第一
+  First: 第一頁
   First 5 pages: 前 5 頁
   Follow main translation engine: 遵循主要翻譯引擎
   Font pattern to identify formula text (regex, not recommended to change): 用於識別公式文字的字型模式（正規表示式，不建議更改）
@@ -1075,7 +2521,7 @@ zh-TW:
   Save Settings: 儲存設定
   Saving configuration...: 正在儲存設定...
   ? Select the rate limit mode that best suits your API provider, system will automatically convert the rate limiting values of RPM or Concurrent Requests to QPS and Pool Max Workers when you click the Translate button
-  : 請選擇最適合您 API 供應商的速率限制模式，點擊「轉換」按鈕後，系統會自動將 RPM 或併發請求的限流值轉換為 QPS 和池最大工作線程數。
+  : 請選擇最適合您 API 供應商的速率限制模式，點擊「翻譯」按鈕後，系統會自動將 RPM 或併發請求的限流值轉換為 QPS 和池最大工作線程數。
   Service: 服務
   Skip clean (maybe improve compatibility): 跳過清理（可能提升相容性）
   Skip formula offset calculation: 跳過公式偏移計算
@@ -1083,16 +2529,16 @@ zh-TW:
   Skip scanned detection: 跳過掃描偵測
   Split threshold factor for short lines: 短行分割閾值因子
   Starting translation...: 開始翻譯...
-  Term QPS (Queries Per Second): 術語 QPS（每秒查詢數）
-  Term RPM (Requests Per Minute): 術語 RPM（每分鐘請求數）
-  Term concurrent threads: 並行執行緒
+  Term QPS (Queries Per Second): 術語擷取 QPS（每秒查詢數）
+  Term RPM (Requests Per Minute): 術語擷取 RPM（每分鐘請求數）
+  Term concurrent threads: 術語擷取並行執行緒數
   Term extraction engine: 術語擷取引擎
-  Term pool max workers: 詞彙池最大工作執行緒數
-  Term rate limit mode: 詞彙速率限制模式
+  Term pool max workers: 術語擷取工作執行緒上限
+  Term rate limit mode: 術語擷取速率限制模式
   Translate: 翻譯
-  Translate from: 翻譯自
+  Translate from: 來源語言
   Translate table text (experimental): 翻譯表格文字（實驗性功能）
-  Translate to: 翻譯為
+  Translate to: 目標語言
   Translation cancelled: 翻譯已取消
   Translation complete!: 翻譯完成！
   Type: 類型
@@ -1103,3 +2549,141 @@ zh-TW:
   e.g. /no_think You are a professional zh-CN native translator who needs to fluently translate text into zh-CN.: 例如：/no_think 你是一位專業的中文母語譯者，需要流暢地將文字翻譯成中文。
   e.g., 1,3,5-10: 例如：1,3,5-10
   save automatically extracted glossary: 儲存自動擷取的詞彙表
+  '## File(s)': '## 檔案'
+  'All translations complete!': '所有翻譯已完成！'
+  'Download All (ZIP)': '下載全部（ZIP）'
+  'Download All Dual (ZIP)': '下載全部雙語 PDF（ZIP）'
+  'Download All Glossaries (ZIP)': '下載全部詞彙表（ZIP）'
+  'Download All Mono (ZIP)': '下載全部單語 PDF（ZIP）'
+  'File(s)': '檔案'
+  'Select File to Preview/Download': '選擇要預覽/下載的檔案'
+  'Uploaded files (this session)': '已上傳檔案（本次工作階段）'
+  '# [PDFMathTranslate Next](https://pdf2zh-next.com)': '# [PDFMathTranslate Next](https://pdf2zh-next.com)'
+  '## Processing...': '## 處理中...'
+  'Error downloading file: {error}': '下載檔案時發生錯誤：{error}'
+  'Exceeds file size limit': '超過檔案大小限制'
+  'Failed to process glossary file: {error}': '詞彙表檔案處理失敗：{error}'
+  'Invalid filename': '檔案名稱無效'
+  'Invalid settings: {error}': '設定無效：{error}'
+  'No file input provided': '未提供檔案'
+  'No link input provided': '未提供連結'
+  'PDFMathTranslate - PDF Translation with preserved formats': 'PDFMathTranslate - 保留格式的 PDF 翻譯'
+  'Translation error: {error}': '翻譯錯誤：{error}'
+  'Translation failed: {error}': '翻譯失敗：{error}'
+  'Whether the translator supports LLM': '是否支援 LLM'
+  'OpenAI model to use': '要使用的 OpenAI 模型'
+  'Base URL for OpenAI API': 'OpenAI API 基礎 URL'
+  'API key for OpenAI service': 'OpenAI 服務 API 金鑰'
+  'Timeout (seconds) for OpenAI service': 'OpenAI 服務逾時時間（秒）'
+  'Temperature for OpenAI service': 'OpenAI 服務溫度'
+  'Reasoning effort for OpenAI service (minimal/low/medium/high)': 'OpenAI 服務推理強度（minimal/low/medium/high）'
+  'Enable JSON mode for OpenAI service': '為 OpenAI 服務啟用 JSON 模式'
+  'Send temprature to OpenAI service': '向 OpenAI 服務傳送 temperature 參數'
+  'Send reasoning effort to OpenAI service': '向 OpenAI 服務傳送推理強度'
+  'DeepL auth key': 'DeepL 驗證金鑰'
+  'DeepSeek model to use': '要使用的 DeepSeek 模型'
+  'API key for DeepSeek service': 'DeepSeek 服務 API 金鑰'
+  'Enable JSON mode for DeepSeek service': '為 DeepSeek 服務啟用 JSON 模式'
+  'Thinking mode for DeepSeek v4 models (enabled/disabled)': 'DeepSeek v4 模型思考模式（enabled/disabled）'
+  'Reasoning effort for DeepSeek thinking mode (high/max)': 'DeepSeek 思考模式的推理強度（high/max）'
+  'Ollama model to use': '要使用的 Ollama 模型'
+  'Ollama host': 'Ollama 主機'
+  'The max number of token to predict.': '要預測的最大 token 數。'
+  'Xinference model to use': '要使用的 Xinference 模型'
+  'Xinference host': 'Xinference 主機'
+  'AzureOpenAI model to use': '要使用的 AzureOpenAI 模型'
+  'Base URL for AzureOpenAI API': 'AzureOpenAI API 基礎 URL'
+  'API key for AzureOpenAI service': 'AzureOpenAI 服務 API 金鑰'
+  'API version for AzureOpenAI service': 'AzureOpenAI API 版本'
+  'ModelScope model to use': '要使用的 ModelScope 模型'
+  'API key for ModelScope service': 'ModelScope 服務 API 金鑰'
+  'Enable JSON mode for ModelScope service': '為 ModelScope 服務啟用 JSON 模式'
+  'Zhipu model to use': '要使用的智譜模型'
+  'API key for Zhipu service': '智譜服務 API 金鑰'
+  'Enable JSON mode for Zhipu service': '為智譜服務啟用 JSON 模式'
+  'Base URL for SiliconFlow API': 'SiliconFlow API 基礎 URL'
+  'SiliconFlow model to use': '要使用的 SiliconFlow 模型'
+  'API key for SiliconFlow service': 'SiliconFlow 服務 API 金鑰'
+  'Enable thinking for SiliconFlow service': '為 SiliconFlow 服務啟用思考模式'
+  'Send enable thinking param to SiliconFlow service': '向 SiliconFlow 服務傳送啟用思考參數'
+  'Enable JSON mode for SiliconFlow service': '為 SiliconFlow 服務啟用 JSON 模式'
+  'Enable JSON mode for SiliconFlow Free service': '為 SiliconFlow 免費服務啟用 JSON 模式'
+  'Tencent Mechine Translation secret ID': '騰訊機器翻譯 Secret ID'
+  'Tencent Mechine Translation secret Key': '騰訊機器翻譯 Secret Key'
+  'Gemini model to use': '要使用的 Gemini 模型'
+  'API key for Gemini service': 'Gemini 服務 API 金鑰'
+  'Enable JSON mode for Gemini service': '為 Gemini 服務啟用 JSON 模式'
+  'Azure endpoint': 'Azure 端點'
+  'Azure API Key': 'Azure API 金鑰'
+  'AnythingLLM url': 'AnythingLLM URL'
+  'AnythingLLM API Key': 'AnythingLLM API 金鑰'
+  'Dify url': 'Dify URL'
+  'Dify API Key': 'Dify API 金鑰'
+  'Grok model to use': '要使用的 Grok 模型'
+  'API key for Grok service': 'Grok 服務 API 金鑰'
+  'Enable JSON mode for Grok service': '為 Grok 服務啟用 JSON 模式'
+  'Groq model to use': '要使用的 Groq 模型'
+  'API key for Groq service': 'Groq 服務 API 金鑰'
+  'Enable JSON mode for Groq service': '為 Groq 服務啟用 JSON 模式'
+  'QwenMt model to use': '要使用的 QwenMt 模型'
+  'Base URL for QwenMt API': 'QwenMt API 基礎 URL'
+  'API key for QwenMt service': 'QwenMt 服務 API 金鑰'
+  'the target domain to guide translation style for QwenMt service': '用於引導 QwenMt 服務翻譯風格的目標領域'
+  'OpenAI Compatible model to use': '要使用的 OpenAI Compatible 模型'
+  'Base URL for OpenAI Compatible service': 'OpenAI Compatible 服務基礎 URL'
+  'API protocol (openai-compatible, openai-responses, or anthropic-messages)': 'API 協定（openai-compatible、openai-responses 或 anthropic-messages）'
+  'API key for OpenAI Compatible service': 'OpenAI Compatible 服務 API 金鑰'
+  'Timeout (seconds) for OpenAI Compatible service': 'OpenAI Compatible 服務逾時時間（秒）'
+  'Temperature for OpenAI Compatible service': '溫度參數'
+  'Reasoning effort supported by the selected model and API protocol': '所選模型與 API 協定支援的推理強度'
+  'Send temperature to OpenAI Compatible service': '向 OpenAI Compatible 服務傳送溫度參數'
+  'Send reasoning effort to OpenAI Compatible service': '向 OpenAI Compatible 服務傳送推理強度'
+  'Enable JSON mode for OpenAI Compatible service': '為 OpenAI Compatible 服務啟用 JSON 模式'
+  'Aliyun DashScope model to use': '要使用的阿里雲 DashScope 模型'
+  'Base URL for Aliyun DashScope API': '阿里雲 DashScope API 基礎 URL'
+  'API key for Aliyun DashScope service': '阿里雲 DashScope 服務 API 金鑰'
+  'Timeout (seconds) for Aliyun DashScope service': '阿里雲 DashScope 服務逾時時間（秒）'
+  'Temperature for Aliyun DashScope service': '阿里雲 DashScope 服務溫度'
+  'Send temperature to Aliyun DashScope service': '向阿里雲 DashScope 服務傳送溫度參數'
+  'Enable JSON mode for Aliyun DashScope service': '為阿里雲 DashScope 服務啟用 JSON 模式'
+  'Path to Claude Code CLI': 'Claude Code CLI 路徑'
+  'Claude Code model to use': '要使用的 Claude Code 模型'
+  'CLI command to execute. May include arguments and will be split like a shell command (e.g., ''your-translator-command --flag value'').': '要執行的 CLI 命令。可包含參數，並會按 shell 命令拆分（例如：''your-translator-command --flag value''）。'
+  'Command timeout in seconds': '命令逾時時間（秒）'
+  'Optional postprocess command to run on CLI output (reads from stdin). Example: ''jq -r .result.translation''': '可選的 CLI 輸出後處理命令（從 stdin 讀取）。範例：''jq -r .result.translation'''
+  'source': '原文'
+  'target': '譯文'
+  'Technical details': '技術詳情'
+  'Star on GitHub': '在 GitHub 上加星'
+  'GUI by': '介面開發'
+  'pdf2zh Version': 'pdf2zh 版本'
+  'BabelDOC Version': 'BabelDOC 版本'
+  'Powered by SiliconFlow': '由 SiliconFlow 提供支援'
+  'Auto': '自動'
+  'serif': '襯線體'
+  'sans-serif': '無襯線體'
+  'script': '手寫體'
+  'Unset': '未設定'
+  'enabled': '啟用'
+  'disabled': '停用'
+  'high': '高'
+  'max': '最高'
+  'Unknown error': '未知錯誤'
+  'Use a CSV file with source and target columns and at least one complete entry.': '請使用包含 source 和 target 兩欄且至少有一筆完整資料的 CSV 檔案。'
+  '**Total token usage** {total} (input {prompt}, cached input {cache_hit_prompt}, output {completion})': '**權杖用量** 共 {total}（輸入 {prompt}，快取命中 {cache_hit_prompt}，輸出 {completion}）'
+  'Parse PDF and Create Intermediate Representation': '解析 PDF 並建立中間表示'
+  'DetectScannedFile': '偵測掃描檔案'
+  'Parse Page Layout': '分析頁面配置'
+  'Parse Table': '解析表格'
+  'Parse Paragraphs': '解析段落'
+  'Parse Formulas and Styles': '解析公式與樣式'
+  'Automatic Term Extraction': '自動擷取術語'
+  'Translate Paragraphs': '翻譯段落'
+  'Typesetting': '排版'
+  'Add Fonts': '新增字型'
+  'Generate drawing instructions': '產生繪圖指令'
+  'Subset font': '建立字型子集'
+  'Save PDF': '儲存 PDF'
+  'e.g., CMMI|CMR': '例如：CMMI|CMR'
+  'e.g., [∫∬∭∮∯∰∇∆]': '例如：[∫∬∭∮∯∰∇∆]'
+  'e.g., http://host:port': '例如：http://host:port'

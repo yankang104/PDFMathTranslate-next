@@ -27,7 +27,8 @@ from pdf2zh_next.const import DEFAULT_CONFIG_DIR
 from pdf2zh_next.const import DEFAULT_CONFIG_FILE
 from pdf2zh_next.const import VERSION_DEFAULT_CONFIG_FILE
 from pdf2zh_next.const import WRITE_TEMP_CONFIG_FILE
-from pdf2zh_next.pool_runtime import configure_job, job_directory
+from pdf2zh_next.pool_runtime import configure_job
+from pdf2zh_next.pool_runtime import job_directory
 
 # The following is magic code,
 # if you need to modify it,

@@ -2,7 +2,7 @@
 
 YK 翻译链路的**任务调度与模型调用引擎**。接收 YK Server 或 CLI 提交的翻译任务与参数配置，统一对接各类大模型及翻译服务，管理协议适配、速率限制、缓存、多服务商切换与子进程生命周期，并驱动 [BabelDOC (YK)](https://github.com/yankang104/BabelDOC) 完成 PDF 解析与排版。
 
-**2.10.2+yk.20**　[引擎发布包](https://github.com/yankang104/PDFMathTranslate-next/releases/tag/v2.10.2-yk.20) · [下载 Zotero PDF2zh (YK)](https://github.com/yankang104/zotero-pdf2zh/releases/latest) · [安装与升级](https://github.com/yankang104/zotero-pdf2zh/blob/main/docs/zh/guide/installation.md) · [常见服务排查](https://github.com/yankang104/zotero-pdf2zh/blob/main/docs/zh/guide/faq/translation-service.md) · [反馈问题](https://github.com/yankang104/zotero-pdf2zh/issues)
+**2.10.2+yk.21**　[引擎发布包](https://github.com/yankang104/PDFMathTranslate-next/releases/tag/v2.10.2-yk.21) · [下载 Zotero PDF2zh (YK)](https://github.com/yankang104/zotero-pdf2zh/releases/latest) · [安装与升级](https://github.com/yankang104/zotero-pdf2zh/blob/main/docs/zh/guide/installation.md) · [常见服务排查](https://github.com/yankang104/zotero-pdf2zh/blob/main/docs/zh/guide/faq/translation-service.md) · [反馈问题](https://github.com/yankang104/zotero-pdf2zh/issues)
 
 ![YK 插件的模型配置页，使用示例数据渲染。请替换为自己的接口地址和模型名。](docs/images/yk-model.png)
 
@@ -41,10 +41,10 @@ YK 翻译链路的**任务调度与模型调用引擎**。接收 YK Server 或 C
 
 | 组件 | 配套版本 | 负责的工作 |
 | --- | --- | --- |
-| [PDFMathTranslate-next](https://github.com/yankang104/PDFMathTranslate-next/releases/tag/v2.10.2-yk.20) | `2.10.2+yk.20` | 任务配置、模型协议适配、限流、切换与缓存 |
-| [BabelDOC](https://github.com/yankang104/BabelDOC/releases/tag/v0.8.2-yk.18) | `0.8.2+yk.18` | PDF 解析、公式/排版保护、字体子集与 PDF 生成 |
+| [PDFMathTranslate-next](https://github.com/yankang104/PDFMathTranslate-next/releases/tag/v2.10.2-yk.21) | `2.10.2+yk.21` | 任务配置、模型协议适配、限流、切换与缓存 |
+| [BabelDOC](https://github.com/yankang104/BabelDOC/releases/tag/v0.8.2-yk.19) | `0.8.2+yk.19` | PDF 解析、公式/排版保护、字体子集与 PDF 生成 |
 
-普通桌面用户无需单独安装本仓库，直接下载同一份 [Zotero PDF2zh (YK) 正式发布](https://github.com/yankang104/zotero-pdf2zh/releases/latest)中的 `zotero-pdf-2-zh.xpi` 与 `server.zip` 即可。YK Server 4.2.27 首次启动会按清单自动下载校验对应的 Python 环境、引擎、字体和版面模型。在线翻译会把待译文本发送到所选服务商。
+普通桌面用户无需单独安装本仓库，直接下载同一份 [Zotero PDF2zh (YK) 正式发布](https://github.com/yankang104/zotero-pdf2zh/releases/latest)中的 `zotero-pdf-2-zh.xpi` 与 `server.zip` 即可。YK Server 4.2.28 首次启动会按清单自动下载校验对应的 Python 环境、引擎、字体和版面模型。在线翻译会把待译文本发送到所选服务商。
 
 ---
 
